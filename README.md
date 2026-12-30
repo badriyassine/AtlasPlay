@@ -5,11 +5,11 @@
 </p>
 
 <p align="center">
-  <strong>v2.4.1.7</strong> &nbsp;·&nbsp; Windows 10 and 11 (64-bit) &nbsp;·&nbsp; GPL-3.0-or-later
+  <strong>v2.4.1.8</strong> &nbsp;·&nbsp; Windows 10 and 11 (64-bit) &nbsp;·&nbsp; GPL-3.0-or-later
 </p>
 
 <p align="center">
-  <a href="https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases">Download for Windows</a>
+  <a href="https://github.com/badriyassine/AtlasPlay/releases">Download for Windows</a>
   &nbsp;·&nbsp; <a href="#installation">Installation</a>
   &nbsp;·&nbsp; <a href="#truck-compatibility">Truck compatibility</a>
   &nbsp;·&nbsp; <a href="https://github.com/sponsors/badriyassine">Donate</a>
@@ -19,20 +19,27 @@
 
 AtlasPlay puts your route, music and radio on your truck’s built-in navigation screen. Switch trucks and the dashboard can change its wallpaper to match. If your cab has no compatible GPS, you can use the AtlasPlay tablet in a supported accessory slot.
 
-## What’s new in v2.4.1.7
+## What’s new in v2.4.1.8
+
+- **New update source.** AtlasPlay now checks [badriyassine/AtlasPlay](https://github.com/badriyassine/AtlasPlay) for stable releases and verifies the installer before opening it.
+- **Love AtlasPlay?** Choose **Donate** to visit GitHub Sponsors or **Star on GitHub** to open the project. Both buttons are in the Windows launcher and in-cab Settings. You decide whether to donate or star the project on GitHub.
+
+> **Coming from v2.4.1.7 or earlier?** Install this version manually once from [Releases](https://github.com/badriyassine/AtlasPlay/releases). Older builds point to the retired repository. Future updates will use the new one.
+
+## Truck displays introduced in v2.4.1.7
 
 - **MAN TGX support.** The TGX, TGX Euro 6 and TGX 2020 now use controls sized for their displays, with larger buttons on older panels.
 - **More trucks.** Setup detects the standard GPS across truck brands and checks for dedicated navigation screens, including those in UK interiors.
 - **Automatic screen fitting.** When the truck model provides usable screen dimensions, AtlasPlay fits the dashboard and pointer to the visible area of the shared GPS.
 
-> **Upgrading from an earlier version?** Close the game and install the update. Open AtlasPlay, then select **Check game files → Install dashboard** to refresh the plugin and screen files. Repeat for each game you use.
+If you already installed the v2.4.1.7 dashboard, you can keep it. If AtlasPlay prompts you to refresh an older integration, close the game and select **Check game files → Install dashboard**.
 
 ## Installation
 
 You’ll need Windows 10 or 11 (64-bit), ETS2 or ATS, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Online services require an internet connection.
 
 1. Close ETS2 and ATS. If you previously used WestPlay, remove its game integration first.
-2. Open [Releases](https://github.com/badriyassine/AtlasPlay/releases/tag/v2.4.1.7). Under **Assets**, download and run the Windows installer ending in `-Setup.exe`.
+2. Open [Releases](https://github.com/badriyassine/AtlasPlay/releases/latest). Under **Assets**, download and run the Windows installer ending in `-Setup.exe`.
 3. Open AtlasPlay and select your game. Use **Change** if you need to choose a different installation folder.
 4. Select **Check game**, then **Install dashboard**. Wait for map preparation to finish.
 5. Keep AtlasPlay running and start your game. Enter the cab, turn on the ignition and hold **Left Alt** to interact with the screen.
@@ -85,15 +92,15 @@ Open **Settings → Display → Add wallpapers** on your PC. Select **Automatic*
 
 AtlasPlay checks for releases at startup and every six hours. You can also select **Check for updates** in the launcher. Choose **Later** to continue driving, or close the game and select **Update** to download, verify and install the new version.
 
-**Screen blank or cropped?** Check that the fitted interior has a working GPS and the ignition is on. If you upgraded, confirm that you completed **Install dashboard** for the correct game.
+**Screen blank or cropped?** Check that the fitted interior has a working GPS and the ignition is on. If the launcher asks for an integration update, complete **Install dashboard** for the correct game.
 
-If the problem continues, [open an issue](https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/issues/new) with your game and AtlasPlay versions, truck model, interior, and a screenshot from the driver’s seat. Use **Open log** in the launcher and remove personal information before sharing relevant lines.
+If the problem continues, [open an issue](https://github.com/badriyassine/AtlasPlay/issues/new) with your game and AtlasPlay versions, truck model, interior, and a screenshot from the driver’s seat. Use **Open log** in the launcher and remove personal information before sharing relevant lines.
 
 ## Support AtlasPlay
 
 If you enjoy the mod, please consider **[making a donation through GitHub Sponsors](https://github.com/sponsors/badriyassine)**. Your contribution helps me test more truck interiors and keep AtlasPlay working after game updates.
 
-You can also help by starring the repository, reporting compatibility issues or contributing a fix.
+You can also help by [starring AtlasPlay on GitHub](https://github.com/badriyassine/AtlasPlay), reporting compatibility issues or contributing a fix.
 
 ## Credits and license
 

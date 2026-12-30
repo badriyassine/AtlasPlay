@@ -335,8 +335,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'Підтримати мене',
-    sub: 'AtlasPlay безкоштовний. Якщо з ним у рейсах веселіше, підтримайте розробку на Kreosus — разово або щомісяця.',
-    button: 'Підтримати на Kreosus',
-    note: 'Kreosus відкриється в браузері.',
+    sub: 'AtlasPlay безкоштовний. Якщо з ним у рейсах веселіше, підтримайте розробку на GitHub Sponsors — разово або щомісяця.',
+    button: 'Підтримати на GitHub Sponsors',
+    note: 'GitHub Sponsors відкриється в браузері.',
   },
 }

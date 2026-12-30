@@ -335,8 +335,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'Támogass engem',
-    sub: 'A AtlasPlay ingyenes. Ha jobbá teszi az utaidat, a Kreosuson támogathatod a fejlesztését, egyszer vagy havonta.',
-    button: 'Támogatás a Kreosuson',
-    note: 'Megnyitja a Kreosust a böngészőben.',
+    sub: 'A AtlasPlay ingyenes. Ha jobbá teszi az utaidat, a GitHub Sponsorson támogathatod a fejlesztését, egyszer vagy havonta.',
+    button: 'Támogatás a GitHub Sponsorson',
+    note: 'Megnyitja a GitHub Sponsorst a böngészőben.',
   },
 }

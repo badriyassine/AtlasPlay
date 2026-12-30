@@ -335,8 +335,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'Lagun iezadazu',
-    sub: 'AtlasPlay doakoa da. Zure bidaiak hobetzen baditu, Kreosus-en lagun diezaiokezu haren garapenari, behin edo hilero.',
-    button: 'Lagundu Kreosus-en',
-    note: 'Kreosus arakatzailean irekitzen du.',
+    sub: 'AtlasPlay doakoa da. Zure bidaiak hobetzen baditu, GitHub Sponsors-en lagun diezaiokezu haren garapenari, behin edo hilero.',
+    button: 'Lagundu GitHub Sponsors-en',
+    note: 'GitHub Sponsors arakatzailean irekitzen du.',
   },
 }

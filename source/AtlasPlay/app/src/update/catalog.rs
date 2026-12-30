@@ -5,8 +5,8 @@ use sha2::{Digest, Sha256};
 use std::io::Read;
 
 pub const VERSION: &str = include_str!("../../../atlas-version.txt").trim_ascii();
-pub const REPO: &str = "badriyassine/AtlasPlay-2.4.1.5-Source";
-const PROJECT: u64 = 1517398771;
+pub use westplay_host::project::REPO;
+const PROJECT: u64 = 1517493406;
 const PUBLISHER: u64 = 199480332;
 const INVALID: &str = "GitHub did not return the expected AtlasPlay release. No files were installed.";
 const MISSING: &str = "The release has no matching Windows installer with a SHA-256 digest. Try again later.";
@@ -121,6 +121,14 @@ mod tests {
     }
     #[test]
     fn verifies_identity() {
+        let current = json!({"id":1517493406,"full_name":"badriyassine/AtlasPlay","owner":{"id":199480332}});
+        assert!(repository(&current).is_ok());
+        let mut deleted = current.clone();
+        deleted["id"] = json!(1517398771);
+        assert!(repository(&deleted).is_err());
+        let mut renamed = current;
+        renamed["full_name"] = json!("badriyassine/other");
+        assert!(repository(&renamed).is_err());
         let mut repo = json!({"id":PROJECT,"full_name":REPO,"owner":{"id":PUBLISHER}});
         assert!(repository(&repo).is_ok());
         repo["id"] = json!(1);

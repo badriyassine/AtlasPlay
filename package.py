@@ -57,7 +57,7 @@ with zipfile.ZipFile(stage / "Source/AtlasPlay-Source.zip","w",zipfile.ZIP_DEFLA
             elif p.is_file() and p.suffix not in (".log",".tsbuildinfo",".pyc"):
                 z.write(p,p.relative_to(root))
     add_tree(src)
-    for f in ("BUILD-WINDOWS.md","Build-Release.cmd","installer.nsi","package.py","START-HERE.txt","old-ui.txt"):
+    for f in ("README.md","BUILD-WINDOWS.md","Build-Release.cmd","installer.nsi","package.py","START-HERE.txt","old-ui.txt"):
         z.write(root / f,f)
 
 paths = list(stage.rglob("*"))

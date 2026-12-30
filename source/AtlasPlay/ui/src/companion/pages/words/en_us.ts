@@ -326,9 +326,9 @@ export const words: CompanionWords = {
     },
   },
   support: {
-    title: 'Support me',
-    sub: 'AtlasPlay is free. If it makes your drives better, you can support its development on Kreosus, once or every month.',
-    button: 'Support on Kreosus',
-    note: 'Opens Kreosus in your browser.',
+    title: 'Love AtlasPlay?',
+    sub: 'Support development through GitHub Sponsors or give AtlasPlay a star.',
+    button: 'Donate',
+    note: 'Both links open in your browser.',
   },
 }

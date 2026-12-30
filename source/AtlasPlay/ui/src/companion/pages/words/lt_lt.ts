@@ -338,8 +338,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'Paremk mane',
-    sub: 'AtlasPlay nemokamas. Jei su juo keliauti smagiau, jo kūrimą gali paremti „Kreosus“ – vieną kartą arba kas mėnesį.',
-    button: 'Paremti per „Kreosus“',
-    note: '„Kreosus“ atsidaro naršyklėje.',
+    sub: 'AtlasPlay nemokamas. Jei su juo keliauti smagiau, jo kūrimą gali paremti „GitHub Sponsors“ – vieną kartą arba kas mėnesį.',
+    button: 'Paremti per „GitHub Sponsors“',
+    note: '„GitHub Sponsors“ atsidaro naršyklėje.',
   },
 }

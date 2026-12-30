@@ -244,7 +244,7 @@ export interface CompanionWords {
     banners: { updating: { title: string; text: string }; updated: { title: string; text: string } }
     finish: { title: string; text: string; button: string }
   }
-  /** Support me: AtlasPlay's development, supported on its maker's Kreosus page (opened in the browser). */
+  /** Support me: AtlasPlay's development, supported on its maker's GitHub Sponsors page (opened in the browser). */
   support: {
     title: string
     sub: string

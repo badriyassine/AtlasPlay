@@ -327,8 +327,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: '支持我',
-    sub: 'AtlasPlay 是免費的。如果它讓你開車更愉快，可以在 Kreosus 上支持它的開發，單次或每月皆可。',
-    button: '在 Kreosus 上支持',
-    note: '將在瀏覽器中開啟 Kreosus。',
+    sub: 'AtlasPlay 是免費的。如果它讓你開車更愉快，可以在 GitHub Sponsors 上支持它的開發，單次或每月皆可。',
+    button: '在 GitHub Sponsors 上支持',
+    note: '將在瀏覽器中開啟 GitHub Sponsors。',
   },
 }

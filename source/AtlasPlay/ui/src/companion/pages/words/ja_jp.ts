@@ -338,8 +338,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: '応援する',
-    sub: 'AtlasPlay は無料です。ドライブが楽しくなったら、Kreosus で開発を応援していただけます（1 回だけでも、毎月でも）。',
-    button: 'Kreosus で応援する',
-    note: 'ブラウザーで Kreosus が開きます。',
+    sub: 'AtlasPlay は無料です。ドライブが楽しくなったら、GitHub Sponsors で開発を応援していただけます（1 回だけでも、毎月でも）。',
+    button: 'GitHub Sponsors で応援する',
+    note: 'ブラウザーで GitHub Sponsors が開きます。',
   },
 }

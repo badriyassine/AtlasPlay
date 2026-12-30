@@ -22,7 +22,7 @@ int WINAPI GdipDeleteGraphics(void*);
 
 enum { WIDTH=920, HEIGHT=548, HERO=365, R=408, CW=469 };
 enum { BUSY=1, SETTINGS=2, REMOVE=4, WARN=8, GOOD=16, BUILDING=32, UPDATES=128, LATER=256, RETURN=512 };
-enum { PRIMARY=1, GAME=2, PREF=3, LOGFILE=4, MANAGE=5, BACK=6, CHECKAPP=7 };
+enum { PRIMARY=1, GAME=2, PREF=3, LOGFILE=4, MANAGE=5, BACK=6, CHECKAPP=7, DONATE=8, STAR=9, BUTTON_LAST=STAR };
 #define BG RGB(13,25,43)
 #define WHITE RGB(248,250,255)
 #define GREY RGB(174,191,213)
@@ -32,7 +32,7 @@ enum { PRIMARY=1, GAME=2, PREF=3, LOGFILE=4, MANAGE=5, BACK=6, CHECKAPP=7 };
 #define MINT RGB(108,222,186)
 #define ROSE RGB(255,148,126)
 static struct {
- HWND win,buttons[8]; HICON logo;
+ HWND win,buttons[BUTTON_LAST+1]; HICON logo;
  HFONT small,body,medium,bold,heading,wordmark;
  HDC photo; HBITMAP bitmap,original;
  int scale,flags,action,percent,animate,check;
@@ -85,12 +85,14 @@ static void photo(const WCHAR* path){
  HDC layer=CreateCompatibleDC(ui.photo);HBITMAP tile=CreateCompatibleBitmap(ui.photo,1,1);
  HGDIOBJ prev=SelectObject(layer,tile);RECT one={0,0,1,1};fill(layer,one,RGB(6,18,36));
  for(int y=0;y<h;y++){
-  int a=y<s(155)? 225*(s(155)-y)/s(155) : y>h-s(160)? 244*(y-h+s(160))/s(160) : 0;
+  int a=y<s(155)? 225*(s(155)-y)/s(155) : y>h-s(228)? 248*(y-h+s(228))/s(228) : 0;
   if(a>0){ BLENDFUNCTION b={AC_SRC_OVER,0,(BYTE)a,0};AlphaBlend(ui.photo,0,y,w,1,layer,0,0,1,1,b); }
  }
  SelectObject(layer,prev);DeleteObject(tile);DeleteDC(layer);
  DrawIconEx(ui.photo,s(26),s(26),ui.logo,s(44),s(44),0,NULL,DI_NORMAL);
  label(ui.photo,box(81,24,260,46),ui.wordmark,WHITE,L"AtlasPlay",SINGLE);
+ // A quiet footer on the photo keeps optional links separate from setup.
+ label(ui.photo,box(30,396,305,28),ui.bold,WHITE,L"Love AtlasPlay?",SINGLE);
  label(ui.photo,box(30,492,210,25),ui.small,WHITE,L"ETS2    /    ATS",SINGLE);
  label(ui.photo,box(230,492,105,25),ui.small,GREY,ui.version,SINGLE|DT_RIGHT);
 }
@@ -122,7 +124,15 @@ static void button(const DRAWITEMSTRUCT* b){
  BOOL off=(b->itemState&ODS_DISABLED)!=0, down=(b->itemState&ODS_SELECTED)!=0;
  COLORREF fg=off?FAINT:GREY;
  fill(b->hDC,r,id==GAME?RGB(21,37,60):BG);
- if(id==PRIMARY){
+ if(id==DONATE || id==STAR){
+  // Restore the exact background at all four corners before drawing the rounded links.
+  POINT pos={0,0};MapWindowPoints(b->hwndItem,ui.win,&pos,1);
+  BitBlt(b->hDC,0,0,r.right,r.bottom,ui.photo,pos.x,pos.y,SRCCOPY);
+  fg=off?FAINT:id==DONATE?AMBER:WHITE;
+  rounded(b->hDC,r,10,off?LINE:id==DONATE?RGB(197,145,91):RGB(113,137,166));
+  RECT inside=r;InflateRect(&inside,-max(1,s(1)),-max(1,s(1)));
+  rounded(b->hDC,inside,9,down?RGB(47,66,92):RGB(14,30,51));
+ }else if(id==PRIMARY){
   fg=off?GREY:BG;rounded(b->hDC,r,11,off?LINE:(down?RGB(227,156,91):AMBER));
  }else if(id==CHECKAPP){
   fg=off?FAINT:ui.check==2?MINT:AMBER;
@@ -138,7 +148,7 @@ static LRESULT CALLBACK handler(HWND h,UINT m,WPARAM w,LPARAM l){
  switch(m){
  case WM_ERASEBKGND:return 1;
  case WM_COMMAND:
-  if(HIWORD(w)==BN_CLICKED && LOWORD(w)>=1 && LOWORD(w)<=CHECKAPP)ui.action=LOWORD(w);
+  if(HIWORD(w)==BN_CLICKED && LOWORD(w)>=1 && LOWORD(w)<=BUTTON_LAST)ui.action=LOWORD(w);
   return 0;
  case WM_DRAWITEM:button((DRAWITEMSTRUCT*)l);return TRUE;
  case WM_PAINT:{
@@ -193,6 +203,8 @@ int atlas_window(const WCHAR *path,const WCHAR *version){
  add(MANAGE,R+CW-153,493,160,37,L"Remove integration");
  add(BACK,R+CW-91,493,98,37,L"Cancel");
  add(CHECKAPP,R+CW-178,20,183,35,L"Check for updates");
+ add(DONATE,30,433,121,40,L"Donate");
+ add(STAR,161,433,174,40,L"Star on GitHub");
  SetTimer(ui.win,1,160,NULL);
  return 1;
 }
@@ -222,13 +234,15 @@ void atlas_present(const WCHAR **fields,int percent,int flags){
  SetWindowTextW(ui.buttons[BACK],(flags&LATER)?L"Later":(flags&RETURN)?L"Back":L"Cancel");
  SetWindowTextW(ui.buttons[PRIMARY],ui.cta);
  EnableWindow(ui.buttons[PRIMARY],!(flags&BUSY));
+ EnableWindow(ui.buttons[DONATE],!(flags&BUSY));
+ EnableWindow(ui.buttons[STAR],!(flags&BUSY));
  EnableWindow(ui.buttons[GAME],!(flags&BUSY) && !(flags&64));
  EnableWindow(ui.buttons[PREF],(flags&SETTINGS) && !(flags&BUSY));
  ShowWindow(ui.buttons[MANAGE],(flags&REMOVE) && !(flags&64) && !(flags&BUSY)?SW_SHOWNA:SW_HIDE);
  ShowWindow(ui.buttons[BACK],(flags&64) && (!(flags&BUSY)||(flags&UPDATES))?SW_SHOWNA:SW_HIDE);
  if(offer && GetForegroundWindow()==ui.win)SetFocus(ui.buttons[BACK]);
  InvalidateRect(ui.win,NULL,FALSE);
- for(int i=1;i<=CHECKAPP;i++) InvalidateRect(ui.buttons[i],NULL,FALSE);
+ for(int i=1;i<=BUTTON_LAST;i++) InvalidateRect(ui.buttons[i],NULL,FALSE);
  if(!IsWindowVisible(ui.win)){ShowWindow(ui.win,SW_SHOWNORMAL);UpdateWindow(ui.win);SetForegroundWindow(ui.win);}
 }
 int atlas_event(void){

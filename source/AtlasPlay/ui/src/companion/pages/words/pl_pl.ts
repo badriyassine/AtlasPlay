@@ -335,8 +335,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'Wesprzyj mnie',
-    sub: 'AtlasPlay jest darmowy. Jeśli umila ci trasy, możesz wesprzeć jego rozwój na Kreosus – jednorazowo lub co miesiąc.',
-    button: 'Wesprzyj na Kreosus',
-    note: 'Otwiera Kreosus w przeglądarce.',
+    sub: 'AtlasPlay jest darmowy. Jeśli umila ci trasy, możesz wesprzeć jego rozwój na GitHub Sponsors – jednorazowo lub co miesiąc.',
+    button: 'Wesprzyj na GitHub Sponsors',
+    note: 'Otwiera GitHub Sponsors w przeglądarce.',
   },
 }

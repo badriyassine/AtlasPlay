@@ -328,8 +328,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: '支持我',
-    sub: 'AtlasPlay 是免费的。如果它让你开车更愉快，可以在 Kreosus 上支持它的开发，单次或每月均可。',
-    button: '在 Kreosus 上支持',
-    note: '将在浏览器中打开 Kreosus。',
+    sub: 'AtlasPlay 是免费的。如果它让你开车更愉快，可以在 GitHub Sponsors 上支持它的开发，单次或每月均可。',
+    button: '在 GitHub Sponsors 上支持',
+    note: '将在浏览器中打开 GitHub Sponsors。',
   },
 }

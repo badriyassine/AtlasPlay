@@ -152,21 +152,13 @@ export function appleMusicSignOut(): Promise<void> {
   return call('apple_music_sign_out')
 }
 
-/** Opens the support page (Kreosus) in the player's browser. */
-export function openSupportPage(): Promise<void> {
-  return call('open_support_page')
+/** Windows opens the selected project page in the user's browser. */
+export function openProjectLink(site: import('../shared/project').ProjectLink): Promise<void> {
+  return call('open_project_link', { site })
 }
 
 export function openWebPlayer(site: 'youtube' | 'deezer'): Promise<void> {
   return call('open_web_player', { site })
-}
-
-/** AtlasPlay's pages elsewhere, at the foot of the list. */
-export type Social = 'youtube' | 'discord' | 'patreon'
-
-/** Opens one of AtlasPlay's pages elsewhere in the player's browser (the app holds their addresses). */
-export function openSocial(site: Social): Promise<void> {
-  return call('open_social', { site })
 }
 
 /** Where this run's app.log is: Documents\AtlasPlay\logs, or AtlasPlay's own folder where Documents refused it. */

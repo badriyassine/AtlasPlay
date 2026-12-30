@@ -336,8 +336,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'დამიჭირეთ მხარი',
-    sub: 'AtlasPlay უფასოა. თუ ის მგზავრობას გილამაზებთ, მის განვითარებას Kreosus-ზე შეგიძლიათ დაუჭიროთ მხარი, ერთჯერადად ან ყოველთვიურად.',
-    button: 'მხარდაჭერა Kreosus-ზე',
-    note: 'Kreosus ბრაუზერში გაიხსნება.',
+    sub: 'AtlasPlay უფასოა. თუ ის მგზავრობას გილამაზებთ, მის განვითარებას GitHub Sponsors-ზე შეგიძლიათ დაუჭიროთ მხარი, ერთჯერადად ან ყოველთვიურად.',
+    button: 'მხარდაჭერა GitHub Sponsors-ზე',
+    note: 'GitHub Sponsors ბრაუზერში გაიხსნება.',
   },
 }

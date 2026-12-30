@@ -7,6 +7,7 @@
 pub mod log;
 mod apple_music;
 pub mod browser;
+pub mod project;
 mod brightness;
 mod camera;
 mod capture;
@@ -985,6 +986,11 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                         config.settings.set(settings.clone());
                         (config.on_settings)(&settings);
                     }
+                }
+                Some(PageMessage::ProjectLink { site }) => {
+                    // Shell activation can block while Windows launches the default browser.
+                    let _ = std::thread::Builder::new().name("project-link".into())
+                        .spawn(move || browser::open(site.url()));
                 }
                 Some(PageMessage::ImportWallpaper) => IMPORT_REQUESTED.store(true,Ordering::Release),
                 Some(PageMessage::RadioTune{number,index,level}) => {
@@ -2454,6 +2460,7 @@ enum PageMessage {
     MatchTruck { on: bool },
     AutoSidebar { on: bool },
     ImportWallpaper,
+    ProjectLink { site: project::Link },
     RadioTune { number: u32, index: usize, level: f64 },
     RadioVolume { number: u32, level: f64 },
     RadioStop { number: u32 },
@@ -2661,7 +2668,7 @@ pub(crate) fn is_language_tag(tag: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{PageMessage, PageRouteAction, parse_page_message, screen_message, settings_message};
+    use super::{PageMessage, PageRouteAction, parse_page_message, project, screen_message, settings_message};
 
     #[test]
     fn a_language_tag_is_a_language_and_up_to_two_parts() {
@@ -2760,6 +2767,11 @@ mod tests {
 
     #[test]
     fn reads_the_pages_messages() {
+        assert_eq!(parse_page_message(r#"{"type":"projectLink","site":"donate"}"#),
+                   Some(PageMessage::ProjectLink { site: project::Link::Donate }));
+        assert_eq!(parse_page_message(r#"{"type":"projectLink","site":"star"}"#),
+                   Some(PageMessage::ProjectLink { site: project::Link::Star }));
+        assert_eq!(parse_page_message(r#"{"type":"projectLink","site":"https://example.org"}"#), None);
         assert_eq!(parse_page_message(r#"{"type":"ready"}"#), Some(PageMessage::Ready));
         // The PC's own music apps aren't followed (removed 2026-10-17): their controls are no message.
         assert_eq!(parse_page_message(r#"{"type":"media","source":"AppleMusic.exe","action":"playPause"}"#), None);

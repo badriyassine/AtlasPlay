@@ -4,6 +4,12 @@ All files listed here were changed or added for the independent AtlasPlay fork o
 
 This fork adds a truck-aware launcher, two original Scania pictures, a persistent manual theme switch, full YouTube and Deezer browser pages, desktop account shortcuts, radio, and an optional Spotify filter. The branded companion has a separate app ID and no upstream update checks. The build tools, preview and tests are included with the source.
 
+## Project links and updates · 2.4.1.8
+
+The launcher now checks releases from [badriyassine/AtlasPlay](https://github.com/badriyassine/AtlasPlay) using the new repository ID and the existing publisher ID. Older versions need a one-time manual installation. The launcher, in-cab Settings and companion support page link to the project's GitHub Sponsors and repository pages. Both actions open the PC browser. The 2.4.1.7 game plugin remains compatible.
+
+Changes cover the update catalog, native launcher, host project links, cabin Settings, companion support pages, translations, preview, tests, release documentation and packaging.
+
 ## In-dash truck screens · 2.4.1.7
 
 The standard GPS overlay now works by screen type across truck makes. MAN TGX, TGX Euro 6 and TGX 2020 have model-specific control sizes. Setup reads vehicle definitions and follows interior includes to locate dedicated GPS screens. It skips unrecognized scripts and preserves the existing coach, accessory and reversing camera behavior. For shared navigation screens, setup stores a screen rectangle from an available cab model when it can identify the GPS material. The cabin uses that rectangle for the page and pointer. The launcher prompts existing users to refresh their dashboard integration.

@@ -333,8 +333,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'Podržite me',
-    sub: 'AtlasPlay je besplatan. Ako vam je s njim vožnja ljepša, njegov razvoj možete podržati na Kreosusu, jednokratno ili svaki mjesec.',
-    button: 'Podrži na Kreosusu',
-    note: 'Kreosus se otvara u pregledniku.',
+    sub: 'AtlasPlay je besplatan. Ako vam je s njim vožnja ljepša, njegov razvoj možete podržati na GitHub Sponsorsu, jednokratno ili svaki mjesec.',
+    button: 'Podrži na GitHub Sponsorsu',
+    note: 'GitHub Sponsors se otvara u pregledniku.',
   },
 }

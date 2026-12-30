@@ -337,6 +337,6 @@ export const words: CompanionWords = {
     title: 'Tue minua',
     sub: 'AtlasPlay on ilmainen. Jos se tekee ajoista mukavampia, voit tukea sen kehitystä Kreosuksessa kerran tai kuukausittain.',
     button: 'Tue Kreosuksessa',
-    note: 'Kreosus avautuu selaimessa.',
+    note: 'GitHub Sponsors avautuu selaimessa.',
   },
 }

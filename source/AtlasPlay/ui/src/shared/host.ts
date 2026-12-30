@@ -328,6 +328,7 @@ export type PageMessage =
   /** The Vehicle Bar (the truck's strip) kept or not, chosen in Settings › Appearance, kept the same way. */
   | { type: 'glass' | 'idleClock' | 'matchTruck' | 'autoSidebar'; on: boolean }
   | { type: 'importWallpaper' }
+  | { type: 'projectLink'; site: import('./project').ProjectLink }
   | { type: 'radioTune'; number:number; index:number; level:number }
   | { type: 'radioVolume'; number:number; level:number }
   | { type: 'radioStop'; number:number }

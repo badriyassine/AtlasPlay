@@ -34,6 +34,7 @@ import {
   WallpaperGlyph,
 } from './glyphs'
 import { type SettingsPage, useSettings } from './settings'
+import { openCabProjectLink } from '../../../shared/project'
 import './settings.css'
 import { cabClock, EQUALIZER_BANDS, EQUALIZER_MOST, type Equalizer, isInHost, postToHost } from '../../../shared/host'
 
@@ -177,6 +178,20 @@ function ListPage() {
         : 'Hide sponsored cards and mute detected ads. Breaks still run. Spotify prohibits ad blocking.'}>
         <SwitchRow on={filter} onToggle={(on) => { setFilter(on); setAdFilter(on) }}
           label={text.locale.startsWith('fr') ? 'Filtre publicitaire' : 'Ad filter'} />
+      </Group>
+      <Group
+        header={fr ? 'Vous aimez AtlasPlay ?' : 'Love AtlasPlay?'}
+        footer={fr ? 'Ces liens s’ouvrent dans le navigateur de votre PC.' : 'Both links open in your PC’s browser.'}
+      >
+        <NavRow
+          label={fr ? 'Faire un don' : 'Donate'}
+          value="GitHub Sponsors"
+          onOpen={() => openCabProjectLink('donate')}
+        />
+        <NavRow
+          label={fr ? 'Ajouter une étoile sur GitHub' : 'Star on GitHub'}
+          onOpen={() => openCabProjectLink('star')}
+        />
       </Group>
     </Page>
   )

@@ -331,8 +331,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'Toeta mind',
-    sub: 'AtlasPlay on tasuta. Kui sõidud on sellega mõnusamad, saad selle arendust toetada Kreosuses, ühekordselt või igal kuul.',
-    button: 'Toeta Kreosuses',
-    note: 'Kreosus avaneb brauseris.',
+    sub: 'AtlasPlay on tasuta. Kui sõidud on sellega mõnusamad, saad selle arendust toetada GitHub Sponsorses, ühekordselt või igal kuul.',
+    button: 'Toeta GitHub Sponsorses',
+    note: 'GitHub Sponsors avaneb brauseris.',
   },
 }

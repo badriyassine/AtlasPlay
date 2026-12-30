@@ -338,8 +338,8 @@ export const words: CompanionWords = {
   },
   support: {
     title: 'Dona’m suport',
-    sub: 'AtlasPlay és gratuït. Si et fa millors els trajectes, pots donar suport al seu desenvolupament a Kreosus, un cop o cada mes.',
-    button: 'Dona suport amb Kreosus',
-    note: 'Obre Kreosus al navegador.',
+    sub: 'AtlasPlay és gratuït. Si et fa millors els trajectes, pots donar suport al seu desenvolupament a GitHub Sponsors, un cop o cada mes.',
+    button: 'Dona suport amb GitHub Sponsors',
+    note: 'Obre GitHub Sponsors al navegador.',
   },
 }

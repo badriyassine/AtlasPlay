@@ -125,14 +125,10 @@ fn apple_music_check(accounts: State<Accounts>) {
     accounts.0.apple_music.request(AccountAction::Check);
 }
 
-/// The maker's Kreosus page, where players support WestPlay's development.
-const SUPPORT_PAGE: &str = "https://kreosus.com/enes-less";
-
-/// Opens the support page (Support me) in the player's browser. The address is fixed here, so the companion
-/// can't open any other.
+/// Open a fixed AtlasPlay destination only after a user clicks a support button.
 #[tauri::command]
-fn open_support_page() {
-    westplay_host::browser::open(SUPPORT_PAGE);
+fn open_project_link(site: westplay_host::project::Link) {
+    westplay_host::browser::open(site.url());
 }
 
 /// AtlasPlay. Optional desktop shortcuts never receive a URL or profile data from a web page.
@@ -148,26 +144,6 @@ fn open_web_player(site: WebPlayer) {
     westplay_host::browser::open(match site {
         WebPlayer::YouTube => "https://www.youtube.com/",
         WebPlayer::Deezer => "https://www.deezer.com/",
-    });
-}
-
-/// WestPlay's pages elsewhere, at the foot of the companion's list.
-#[derive(serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Social {
-    YouTube,
-    Discord,
-    Patreon,
-}
-
-/// Opens one of WestPlay's pages elsewhere (its YouTube channel, its Discord, its Patreon) in the player's browser.
-/// The addresses are fixed here, as the support page's.
-#[tauri::command]
-fn open_social(site: Social) {
-    westplay_host::browser::open(match site {
-        Social::YouTube => "https://www.youtube.com/@tyraness",
-        Social::Discord => "https://discord.com/invite/Jt34SmwU6",
-        Social::Patreon => "https://www.patreon.com/c/westmods",
     });
 }
 
@@ -238,9 +214,8 @@ fn main() {
             apple_music_sign_in,
             apple_music_sign_out,
             apple_music_check,
-            open_support_page,
+            open_project_link,
             open_web_player,
-            open_social,
             app_log_place,
             customize::customize_list,
             customize::add_wallpapers,

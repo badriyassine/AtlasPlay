@@ -1,3 +1,4 @@
+import { previewProjectLink } from '../shared/project'
 import type { GameCheck, GameInfo, InstallReport, SetupState } from './setup'
 import type { Customizations } from '../shared/customize'
 import type { Added } from './customize'
@@ -366,22 +367,11 @@ export function answer(command: string, args?: Record<string, unknown>): Promise
     case 'apple_music_sign_in':
       signIn('appleMusic')
       return later(undefined)
-    case 'open_support_page':
-      window.open('https://kreosus.com/enes-less', '_blank', 'noopener')
+    case 'open_project_link':
+      if (args?.site === 'donate' || args?.site === 'star') previewProjectLink(args.site)
       return later(undefined)
     case 'open_web_player':
       window.open(args?.site === 'deezer' ? 'https://www.deezer.com/' : 'https://www.youtube.com/', '_blank', 'noopener,noreferrer')
-      return later(undefined)
-    case 'open_social':
-      window.open(
-        args?.site === 'youtube'
-          ? 'https://www.youtube.com/@tyraness'
-          : args?.site === 'patreon'
-            ? 'https://www.patreon.com/c/westmods'
-            : 'https://discord.com/invite/Jt34SmwU6',
-        '_blank',
-        'noopener',
-      )
       return later(undefined)
     case 'app_log_place':
       return later('C:\\Users\\Player\\Documents\\AtlasPlay\\logs\\app.log')

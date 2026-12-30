@@ -30,6 +30,9 @@ const BACK: i32 = 64;
 const SOFTWARE: i32 = 128;
 const LATER: i32 = 256;
 const RETURN: i32 = 512;
+// Native button IDs in app/native/window.c, separate from setup and update actions.
+const DONATE: i32 = 8;
+const STAR: i32 = 9;
 fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain([0]).collect() }
 
 struct Page {
@@ -302,6 +305,15 @@ pub fn start(app: &AppHandle) {
             // SAFETY: this thread owns the window and pumps messages until the user closes it.
             let event=unsafe{atlas_event()};
             if event<0 { break; }
+            if matches!(event, DONATE | STAR) {
+                let site = if event == DONATE {
+                    westplay_host::project::Link::Donate
+                } else {
+                    westplay_host::project::Link::Star
+                };
+                crate::open_project_link(site);
+                continue;
+            }
             if event==4 {
                 if let Some(path)=westplay_host::log::place(){
                     let editor=std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(||PathBuf::from(r"C:\Windows")).join("System32").join("notepad.exe");

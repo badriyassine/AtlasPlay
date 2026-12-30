@@ -1,4 +1,12 @@
-ATLASPLAY   |   2.4.1.7   |   Windows x64
+ATLASPLAY   |   2.4.1.8   |   Windows x64
+
+UPGRADING TO 2.4.1.8
+- Install this release manually once. Future updates come from the new
+  repository at https://github.com/badriyassine/AtlasPlay/releases
+- If your 2.4.1.7 dashboard is already installed, keep it. Refresh older
+  game integrations if prompted.
+- Love AtlasPlay? In the launcher or in-cab Settings, choose Donate for
+  GitHub Sponsors or Star on GitHub to open the project in your browser.
 
 GET STARTED
 1. Close your game. If an existing map build is in progress, let it finish
@@ -12,7 +20,7 @@ GET STARTED
 5. Choose a truck interior with a working GPS and turn on the ignition.
 
 TRUCK DISPLAYS IN 2.4.1.7
-- Existing users also need steps 2 and 3 above to update the game plugin.
+- Follow steps 2 and 3 above if AtlasPlay asks to refresh your plugin.
 - The MAN TGX, TGX Euro 6, TGX 2020 and other trucks can use the standard
   in-dash GPS. Setup checks separate navigation scripts where available.
 - Some versions of a cab have no active GPS. Choose an interior with
@@ -29,7 +37,7 @@ APP UPDATES
   setup. Your maps, browser profiles and settings stay on the PC.
 - Check game files is separate. It refreshes the integration with your game.
 - Official releases are published at
-  https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases
+  https://github.com/badriyassine/AtlasPlay/releases
 
 IN THE CAB
 - The display shows the truck brand at startup. Stock artwork follows
