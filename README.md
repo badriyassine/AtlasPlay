@@ -32,7 +32,7 @@ AtlasPlay puts your route, music and radio on your truck’s built-in navigation
 You’ll need Windows 10 or 11 (64-bit), ETS2 or ATS, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Online services require an internet connection.
 
 1. Close ETS2 and ATS. If you previously used WestPlay, remove its game integration first.
-2. Open [Releases](https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases). Under **Assets**, download and run the Windows installer ending in `-Setup.exe`.
+2. Open [Releases](https://github.com/badriyassine/AtlasPlay/releases/tag/v2.4.1.7). Under **Assets**, download and run the Windows installer ending in `-Setup.exe`.
 3. Open AtlasPlay and select your game. Use **Change** if you need to choose a different installation folder.
 4. Select **Check game**, then **Install dashboard**. Wait for map preparation to finish.
 5. Keep AtlasPlay running and start your game. Enter the cab, turn on the ignition and hold **Left Alt** to interact with the screen.
