@@ -1,0 +1,112 @@
+/* AtlasPlay · use the usable panel as the measuring box, including the Scania 7-inch layout. */
+.ap-home, .ap-radio { container-type: size; }
+.ap-home { display: flex; flex-direction: column; justify-content: center; }
+.ap-home::before {
+  content:''; position:absolute; inset:-15% 30% -15% -50%; pointer-events:none;
+  background:linear-gradient(90deg,#081221de 10%,#07132494 68%,transparent);
+  z-index:-1;
+}
+.ap-home { isolation:isolate; }
+.ap-title { margin: 0 0 5.2cqh 3cqw; max-width: 46%; }
+.ap-mark { display:flex; align-items:center; gap:1.2cqw; color:#ffc27f; letter-spacing:.28em;
+  font-size:min(2.05cqw,3.45cqh); font-weight:750; }
+.ap-mark::before { content:''; width:1.8em; height:.67em; transform:skewX(-25deg);
+  background:linear-gradient(90deg,currentColor 26%,transparent 26% 37%,currentColor 37% 63%,transparent 63% 74%,currentColor 74%); }
+.ap-brand { font-size:min(7.4cqw,12cqh); text-transform:uppercase; letter-spacing:-.045em;
+  font-weight:780; line-height:1.04; margin:1.8cqh 0 .5cqh; }
+.ap-brand,.ap-model,.ap-name,.ap-preset-name { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.ap-model { font-size:min(3.1cqw,5cqh); opacity:.88; font-weight:550; }
+.ap-grid { display:grid; width:54%; margin-left:1.35cqw; grid-template-columns:repeat(4,minmax(0,1fr));
+  row-gap:3.7cqh; }
+.shell .ap-tile { display:flex; flex-direction:column; align-items:center; gap:1.12cqh; min-width:0;
+  font-size:min(2.04cqw,3.6cqh); font-weight:620; transition:transform .14s ease; }
+.ap-icon { width:min(9.8cqw,16cqh); aspect-ratio:1; filter:drop-shadow(0 5px 9px #050f253d); }
+.ap-name { max-width:100%; padding:.18em .48em; border-radius:.48em; background:#050d1d94; color:white; }
+.ap-home .ap-title { color:white; text-shadow:0 2px 14px #09182f61; }
+.ap-home .ap-mark { color:#ffcf95; }
+.shell.appearance-light .ap-home::before { background:linear-gradient(90deg,#f7faffdc 15%,#ebf4ffc7 62%,transparent); }
+.shell.appearance-light .ap-title { color:#0c2141; text-shadow:none; }
+.shell.appearance-light .ap-mark { color:#204c7c; }
+.shell.appearance-light .ap-name { color:#0c2141; background:#ffffffde; }
+.shell .ap-back { position:absolute; z-index:2; left:var(--content-left); bottom:var(--edge);
+  border-radius:28px; font-size:22px; font-weight:650; padding:8px 20px; background:var(--app-background); }
+.shell .ap-switch { margin:4px auto 0; display:flex; align-items:center; justify-content:center;
+  gap:6px; background:rgb(136 158 194 / .24); width:106px; height:40px; border-radius:24px; font-size:20px; font-weight:650; }
+.shell .ap-switch svg { height:27px; width:27px; }
+.shell .ap-switch span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:67px; }
+.shell .ap-switch:active, .shell .ap-tile:active, .ap-radio button:active { transform:scale(.93); }
+@container carplay (max-height: 520px) {
+  .shell .ap-switch { height:30px; width:78px; font-size:15px; gap:3px; margin-top:2px; }
+  .shell .ap-switch svg { height:21px; width:21px; }
+  .shell .ap-switch span { max-width:46px; }
+  .shell .ap-back { font-size:16px; padding:5px 12px; }
+}
+.ap-radio {
+  --ink:#f3f7ff; --sub:#b4c6de; --accent:#ffc17c; --active:#233953; --line:#30405b;
+  display:grid; grid-template-columns:53% 47%; align-items:center; color:var(--ink); overflow:hidden;
+  background:radial-gradient(ellipse at 13% 15%,#213e5f,transparent 63%),#0e1a2c;
+  border-radius:var(--panel-radius,42px);
+}
+.appearance-light .ap-radio {
+  --ink:#0a2341; --sub:#3e5570; --accent:#a74404; --active:#d1e1f8; --line:#bacde2;
+  background:linear-gradient(125deg,#dcecff,#f0f5fc 65%);
+}
+.ap-card { display:flex; align-items:center; justify-content:center; flex-direction:column; min-width:0; }
+.ap-status { font-size:min(2.3cqw,3.8cqh); color:var(--accent); letter-spacing:.09em; text-transform:uppercase; font-weight:700; }
+.ap-status::before { content:''; display:inline-block; width:.45em; height:.45em; background:currentColor;
+  border-radius:50%; vertical-align:.14em; margin-right:.55em; }
+.ap-radio[data-status=playing] .ap-status::before { background:#23ce82; }
+.ap-meter { height:13cqh; width:65%; display:flex; align-items:center; gap:.44cqw; margin:5cqh 0; color:var(--accent); }
+.ap-meter i { display:block; flex:1; border-radius:30px; background:currentColor; opacity:.55; }
+.ap-radio[data-status=playing] .ap-meter i { opacity:1; animation:ap-pulse 750ms ease-in-out infinite alternate; }
+@keyframes ap-pulse { from {transform:scaleY(.32)} to {transform:scaleY(1.05)} }
+@media(prefers-reduced-motion:reduce){.ap-radio[data-status=playing] .ap-meter i {animation:none}}
+.ap-station { font-size:min(5.9cqw,9cqh); font-weight:730; margin:0; letter-spacing:-.035em; }
+.ap-area { font-size:min(3cqw,4.5cqh); color:var(--sub); }
+.ap-controls { display:flex; align-items:center; gap:2.4cqw; margin:5.4cqh 0 3.8cqh; }
+.shell .ap-toggle,.shell .ap-skip { display:grid; place-items:center; width:min(8.5cqw,13cqh);
+  aspect-ratio:1; border-radius:50%; color:var(--ink); }
+.shell .ap-toggle { width:min(10.6cqw,16cqh); color:var(--app-background); background:var(--accent); }
+.ap-controls svg { width:50%; }
+.ap-level { display:flex; align-items:center; width:85%; justify-content:center; font-variant-numeric:tabular-nums; }
+.ap-volume { width:50%; height:5cqh; accent-color:var(--accent); margin:0; }
+.shell .ap-level-step { font-size:min(4cqw,6.5cqh); width:15%; height:9cqh; }
+.ap-percent { font-size:2.2cqw; color:var(--sub); width:16%; text-align:right; }
+.ap-stations { margin-right:3cqw; min-width:0; max-height:87cqh; overflow:auto; }
+.ap-list-title { font-size:min(3.8cqw,6.4cqh); margin:0 0 2cqh 1.6cqw; }
+.shell .ap-preset { display:flex; align-items:center; gap:2.1cqw; width:100%;
+  font-size:min(3.1cqw,5.25cqh); font-weight:610; height:13.6cqh; padding:0 2.2cqw;
+  border-bottom:1px solid var(--line); text-align:left; }
+.ap-number { font-weight:600; color:var(--sub); font-size:.69em; }
+.shell .ap-preset[aria-pressed=true] { background:var(--active); border-radius:2.4cqw; border-color:transparent; }
+.ap-preset[aria-pressed=true] .ap-number { color:var(--accent); }
+
+/* Flat mode skips both the lens loop and CSS backdrop compositing. */
+html.reduce-transparency *, html.reduce-transparency *::before, html.reduce-transparency *::after {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+html.reduce-transparency .ap-meter i { animation:none !important; }
+.appearance-dark .wallpaper-stack:has(img[src*="/wallpapers/trucks/"])::after{
+  content:""; position:absolute; inset:0; background:rgba(2,10,24,.45); pointer-events:none;
+}
+.appearance-dark .wallpaper-stack img[src*="/wallpapers/trucks/"] { object-position:75% center; }
+.appearance-light .wallpaper-stack img[src*="/wallpapers/trucks/"] { object-position:75% center; }
+.shell .safari-app.full-screen { inset:0; border-radius:0; background:black; }
+.shell .safari-app.full-screen :is(.sf-content,.sf-page){ border-radius:0; inset:0; }
+.carplay-content:has(.safari-app.full-screen) .sidebar{ display:none; }
+.atlas-browser-links {display:flex; gap:16px; flex-wrap:wrap; margin-block:20px;}
+.shell .atlas-browser-links button { display:flex; align-items:center; gap:10px; padding:12px 20px; background:#778baa33; font-weight:650; border-radius:20px; font-size:23px; }
+
+.shell .atlas-sleep { position:absolute; inset:0; z-index:2147483600; display:grid; place-items:center;
+  width:100%; height:100%; background:#000; color:#e9e9ea; border-radius:0; font-size:min(10.6vw,18vh); font-weight:350; font-variant-numeric:tabular-nums; letter-spacing:-.035em; }
+.shell:has(.atlas-sleep) .carplay { visibility:hidden; }
+.shell:has(.atlas-sleep) :is(.cursor,.screen-corners,.screen-rim) {display:none;}
+.ap-station { font-size:min(4.5cqw,7.8cqh); max-width:96%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ap-stations { overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin; }
+
+.shell.sidebar-hidden .sidebar {display:none}
+.shell.sidebar-hidden :is(.screen-slot,.keyboard,.screen-corners,.carplay-content) {--content-left:var(--edge)}
+.atlas-quick-display > [role="switch"]:last-child {grid-column:1/-1}
+.shell .atlas-import {display:flex; justify-content:center; align-items:center; width:100%; padding:20px;
+  border-radius:20px; background:#ffbf79; color:#12233a; font-size:24px; font-weight:650;}
+.wallpaper-choice img {object-fit:cover}

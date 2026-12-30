@@ -1,0 +1,62 @@
+ATLASPLAY   /   ETS2 + ATS   /   Windows x64
+Independent edition based on WestPlay 2.4.1
+
+TRY THE DASHBOARD
+Open AtlasPlay-Preview.html in Chrome or Edge. Keep it beside the ui folder.
+Pick Scania S and tap the sun or moon below the clock. Try switching to Volvo
+to see its own FH Aero wallpaper. Radio starts only
+after pressing Play or choosing a station. Websites open in new browser tabs.
+This preview uses simulated truck data. It does not install the in-game mod.
+
+BUILD FOR THE TRUCK
+This package contains source code. There is no prebuilt installer in the ZIP.
+Extract the entire folder to a short path such as C:\AtlasPlay. Pick ONE option.
+
+Option A   Build on a Windows 10 or 11 x64 PC
+  1. Install the following if missing.
+     - Node.js 24 x64 with npm from https://nodejs.org/
+     - Build Tools for Visual Studio from https://visualstudio.microsoft.com/downloads/
+       Choose Desktop development with C++, MSVC x64 and the Windows SDK.
+     - Rust stable x64 MSVC from https://rustup.rs/
+  2. Open Build-AtlasPlay.cmd. It downloads dependencies, runs tests and builds
+     the installer. The first build takes time. Internet access is required.
+  3. After success, open target\release\bundle\nsis and run the setup.exe
+     installer there. Its filename ends in -setup.exe.
+
+Option B   Build with GitHub Actions
+  1. Put the extracted source into a repository you control. Keep .github
+     and all the folders at the repository root, alongside Cargo.toml.
+     The archive alone will not trigger a build. Use a private repository
+     for a personal copy. GitHub Actions usage limits may apply.
+  2. In Actions, select Build AtlasPlay for Windows, then Run workflow.
+  3. After success download AtlasPlay-Windows-x64 under Artifacts.
+     Extract it and run the installer on your Windows PC.
+
+BEFORE INSTALLING
+  - Close ETS2, ATS and WestPlay. Back up your game profile and WestPlay
+    settings first. Use the original companion to remove a previous game's
+    WestPlay integration if present. Do not run both builds together.
+    Both use westplay.dll and the same game integration.
+  - Install the Microsoft Edge WebView2 Runtime if needed.
+    https://developer.microsoft.com/microsoft-edge/webview2/
+  - Run AtlasPlay and follow its setup for ETS2 or ATS. Let it prepare the
+    maps. Then enter a supported truck in the simulator and power it on.
+    Once in the cab, press Home if the launcher is not already visible.
+  - The original project's tested versions were ETS2 1.61/1.62 and ATS 1.62.
+    A newer game version or a custom truck screen may require further work.
+
+IN THE CAB
+  - The sun or moon always switches theme regardless of the headlights.
+    Settings > Appearance restores automatic switching if you want it.
+  - Settings > Wallpaper > Match truck brand is on by default.
+    To add another make, add Volvo.jpg and optionally Volvo.dark.jpg under
+    Customize > Wallpapers in the companion. The same works for Scania.
+  - YouTube on the launcher opens the full web app. The old compact player
+    remains in All apps. Sign in separately if the web player asks.
+  - For the exact browser account on your PC, go to Accounts > Open in my
+    browser in the companion. That opens YouTube or Deezer on the desktop.
+  - Settings > Spotify > Ad filter starts off. It can hide labeled sponsored
+    cards and mute recognized ad breaks locally. Breaks still run. Spotify
+    prohibits ad blocking. See README.md before deciding whether to use it.
+
+See README.md for the design, limits and testing details.

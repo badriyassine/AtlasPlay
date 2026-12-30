@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AtlasPlay",
+  "version": "2.4.1",
+  "identifier": "app.atlasplay.cabin",
+  "build": {
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../ui/dist",
+    "beforeDevCommand": {
+      "script": "npm run dev",
+      "cwd": "../ui",
+      "wait": false
+    },
+    "beforeBuildCommand": {
+      "script": "npm run build:release",
+      "cwd": "../ui"
+    }
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "AtlasPlay",
+        "width": 900,
+        "height": 600,
+        "resizable": false,
+        "maximizable": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "publisher": "AtlasPlay Community",
+    "copyright": "Copyright © 2026 WestPlay. Licensed under the GPL-3.0-or-later.",
+    "category": "Game",
+    "shortDescription": "CarPlay for the screens of your trucks in Euro Truck Simulator 2",
+    "longDescription": "AtlasPlay, an independent dashboard based on WestPlay 2.4.1 for ETS2 and ATS.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../ui/dist/": "ui/"
+    }
+  }
+}

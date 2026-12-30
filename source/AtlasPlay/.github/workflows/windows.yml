@@ -1,0 +1,32 @@
+name: Build AtlasPlay for Windows
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: 3
+      RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          architecture: x64
+      - name: Set up Rust
+        run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+      - name: Test and create installer
+        shell: cmd
+        run: call Build-AtlasPlay.cmd
+      - name: Check desktop player selection
+        run: cargo test --release --locked -p westplay-host --lib atlas_serves_desktop_players_only_on_the_named_sites
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AtlasPlay-Windows-x64
+          path: target/release/bundle/nsis/*setup.exe
+          if-no-files-found: error

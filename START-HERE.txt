@@ -1,0 +1,70 @@
+ATLASPLAY   |   2.4.1.6   |   Windows x64
+
+GET STARTED
+1. Close your game. If an existing map build is in progress, let it finish
+   before closing your previous copy of AtlasPlay.
+2. Open AtlasPlay. Select Check game or Check game files for your game.
+   If needed, use Change to choose a different installation folder.
+3. Select Install dashboard. This updates the plugin and builds your
+   in-game dashboard. Give Windows permission if your game requires it.
+4. Wait for map preparation to finish. The progress bar updates automatically.
+   Minimize AtlasPlay and keep it running while you play.
+5. Sign in to the game, enter a supported truck and turn on the ignition.
+
+APP UPDATES
+- AtlasPlay checks for new versions shortly after startup and every six
+  hours. You can also click Check for updates in the launcher.
+- Choose Later to keep driving. Click Update available when you are ready.
+- Close ETS2 and ATS and wait for active map builds to finish. Click Update
+  to download and verify the installer. AtlasPlay closes and reopens after
+  setup. Your maps, browser profiles and settings stay on the PC.
+- Check game files is separate. It refreshes the integration with your game.
+- Official releases are published at
+  https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases
+
+IN THE CAB
+- The display shows the truck brand at startup. Stock artwork follows
+  the model. Other trucks can use a brand image or your own wallpaper.
+- In Windows, choose Settings > Display > Add wallpapers. Import photos
+  from the cab under Settings > Wallpaper too. The first imported image
+  stays selected until you change it. For automatic matching, select
+  Automatic under Truck wallpapers, and use files named for a model (volvo.fh_2024.jpg) or make (Volvo.jpg). A photo named
+  Volvo.dark.jpg makes a separate night version. Model names take priority.
+- Use the sun or moon for a fixed theme. Settings offers automatic mode.
+  Theme changes leave open web pages running. Some sites use their own theme.
+- Glass is off by default. Switch it on in Settings if you want blur.
+  Navigation uses a 2D map. Existing maps can still be used.
+- After 30 seconds without activity or media, the display shows your
+  Windows local time on black. Tap once to wake. Settings, Maps and active Dashboard
+  navigation stay visible. You can disable the clock under Settings.
+- Radio has 23 Moroccan presets. Select a station to play. AtlasPlay tries
+  Windows audio first, then web audio and alternate streams where available.
+  Station availability varies. Select High bass in Settings > Sound >
+  Equalizer for supported players. Direct radio audio skips the equalizer.
+- Settings > Media > Left sidebar on your PC lets you choose Fixed or
+  Auto-hide. With Auto-hide the bar appears during dashboard interaction.
+- Safari, YouTube Web, Netflix and Deezer use WebView2 in the cab. Sign
+  in on the service's own page. The cab has its own browser profile.
+  If Netflix blocks sign-in or protected video, open Settings > Media >
+  Netflix on PC to use your regular browser.
+  Use the YouTube player's fullscreen control or the toolbar expand button.
+  Use the X to exit the expanded video.
+- The Spotify ad filter in Settings starts off. It can hide marked promotions
+  and mute recognized ad breaks. It cannot skip ads or provide Premium.
+  Spotify prohibits ad blocking. Review its guidelines before use.
+
+ON YOUR PC
+- Setup, game selection and map progress run in the native Windows launcher.
+- Settings opens native Windows controls without loading a desktop web page.
+  Choose Save changes to apply your preferences. Account actions, photo
+  imports and Netflix on PC open immediately. The truck display still uses WebView2.
+- Open log shows the latest app log under Documents\AtlasPlay\logs.
+
+HELP AND REMOVAL
+- Windows needs the Microsoft Edge WebView2 Runtime.
+  https://developer.microsoft.com/microsoft-edge/webview2/
+- Game updates or modded screens may affect compatibility.
+- Select Remove integration in the AtlasPlay window before uninstalling
+  AtlasPlay in Windows Settings. Close both the game and the companion.
+- License and third-party notices are in this folder. Find the matching
+  source and build scripts in Source\AtlasPlay-Source.zip.

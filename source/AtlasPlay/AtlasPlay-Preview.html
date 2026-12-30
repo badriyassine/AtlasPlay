@@ -1,0 +1,1863 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<!-- AtlasPlay 2026-12-29. Based on WestPlay 2.4.1 © WestPlay. GPL-3.0-or-later. See accompanying source archive. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AtlasPlay • Cab preview</title>
+<style>
+/* AtlasPlay shell, 1280x720 canvas (DAF 2021 GPS screen). Glass = blur + soft light rim. */
+
+/* Motion: Apple's own curve, the one every AtlasPlay transition and animation moves on. iOS animates with a
+   critically damped spring: fast, then settling with no bounce. This is that curve (x = 1 - (1 + wt)e^-wt,
+   settled at the end), sampled for CSS. */
+:root {
+  --motion-ease: linear(
+    0,
+    0.0575,
+    0.1803,
+    0.3208,
+    0.4551,
+    0.5729,
+    0.6711,
+    0.7501,
+    0.8122,
+    0.8601,
+    0.8966,
+    0.924,
+    0.9445,
+    0.9596,
+    0.9708,
+    0.9789,
+    0.9848,
+    0.9891,
+    0.9922,
+    0.9944,
+    0.996,
+    0.9972,
+    0.998,
+    0.9986,
+    1
+  );
+  --motion-duration: 650ms;
+  /* The margin round CarPlay, the same on every screen (owner 2026-11-03: "make it 16"; it was 32, for the DAF's
+     screen cropping the image's edge a little). */
+  --edge: 16px;
+  /* Every panel's corners, the sidebar's (owner 2026-11-03: "all radiuses must be the same with sidebar", the
+     main UI's; inside the apps their own): the widgets, the map, the apps' windows, the keyboard. */
+  --panel-radius: var(--sidebar-radius);
+  /* The screen's black corners are its panels' round corners the margin further out (.screen-corners), so a thing
+     in a panel's corner is clear of the black by the margin only while it's inside the panel's round corner: a
+     shape of radius r sits at least (panel radius - r) times this in from both of the corner's sides
+     (1 - 1/sqrt(2)), or further in from one where it's nearer the other (owner 2026-11-04: things too close to,
+     and under, the black corners). */
+  --corner-inset: 0.2929;
+  /* The sidebar's clock and signal at one size, whatever the Text Size (owner 2026-10-26: following it broke CarPlay's
+     look): the size they had at the default Text Size, 1.24. The sidebar as wide as the clock needs (118 units at 1,
+     the clock 89 of them), and the screens starting after it and a gap. */
+  --sidebar-scale: 1.24;
+  --sidebar-width: calc(118px + 89px * (var(--sidebar-scale) - 1));
+  --content-left: calc(var(--edge) + var(--sidebar-width) + var(--tile-gap));
+  /* The gap between panels (the sidebar and the screens, the map and the widgets, widget and widget), the margin's
+     (owner 2026-11-03). */
+  --tile-gap: var(--edge);
+  /* Where the keyboard sits (keyboard.css): its height and how far above the screen's bottom, for what makes
+     room for it (Maps' search, maps.css). A short screen's are its own (below). */
+  --keyboard-height: 336px;
+  /* Its margin inside the app area (keyboard.css: its corners follow the panel's). */
+  --keyboard-margin: 16px;
+  --keyboard-bottom: calc(var(--edge) + var(--keyboard-margin));
+  /* The sidebar's corners: just short of half its width. */
+  --sidebar-radius: calc(var(--sidebar-width) * 0.45);
+  /* Apple-style shadows: a faint contact shadow hugging the edge plus a wide, light ambient one; never one
+     dark blob. Icons take a drop-shadow (it follows their rounded shape); surfaces take a box-shadow. */
+  --shadow-icon: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.14)) drop-shadow(0 4px 10px rgb(0 0 0 / 0.12));
+  --shadow-icon-large: drop-shadow(0 1.5px 2.5px rgb(0 0 0 / 0.14)) drop-shadow(0 8px 20px rgb(0 0 0 / 0.14));
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 12px rgb(0 0 0 / 0.14);
+  --shadow-raised-large: 0 1.5px 3px rgb(0 0 0 / 0.12), 0 14px 36px rgb(0 0 0 / 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  /* Transparent: where the page draws nothing, the game's own screen shows through (see Shell.tsx). */
+  background: transparent;
+  /* A car screen, not a web page: no text selection, no dragging images, no tap flashes. */
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
+  /* Instrument Sans writes Latin only; Inter, close to it, gives Cyrillic and Greek (each loaded only
+     when a page uses it). Other scripts come from Windows' own fonts. */
+  font-family: 'Instrument Sans Variable', 'Inter Variable', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  --text: #fff;
+  --text-dim: rgb(255 255 255 / 0.68);
+  --chip: rgb(0 0 0 / 0.22);
+  /* Behind an open app (CarPlay's system background). */
+  --app-background: #0b0b0d;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  color: var(--text);
+}
+
+.shell.appearance-light {
+  --text: #14161a;
+  --text-dim: rgb(20 22 26 / 0.62);
+  --chip: rgb(255 255 255 / 0.5);
+  --app-background: #f2f2f6;
+}
+
+/* Words over a cover the look's own wouldn't read on (contrast.ts): dark over a light one, white over a dark
+   one; what's behind them stays. Over Now Playing, the sidebar's too. */
+.shell .words-light,
+.shell:has(.am-now.open.words-light) .sidebar {
+  --text: #fff;
+  --text-dim: rgb(255 255 255 / 0.68);
+  --apple-label: #fff;
+  --apple-label-secondary: rgb(235 235 245 / 0.6);
+  --apple-label-tertiary: rgb(235 235 245 / 0.3);
+  color: var(--text);
+}
+
+.shell .words-dark,
+.shell:has(.am-now.open.words-dark) .sidebar {
+  --text: #14161a;
+  --text-dim: rgb(20 22 26 / 0.62);
+  --apple-label: #000;
+  --apple-label-secondary: rgb(60 60 67 / 0.6);
+  --apple-label-tertiary: rgb(60 60 67 / 0.3);
+  color: var(--text);
+}
+
+/* The CarPlay area's opaque base: black until the wallpaper image is ready. */
+.wallpaper-stack {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Only the incoming wallpaper (on top of the outgoing one) animates. */
+.wallpaper + .wallpaper {
+  animation: fade-in var(--motion-duration) var(--motion-ease) both;
+  will-change: opacity;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Glass (`.glass`): Liquid Glass, liquidGlass.css. */
+
+/* Buttons carry no browser styling; each control styles itself. */
+.shell button {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Focus ring for keyboard/knob navigation (v1.x); invisible for mouse clicks. */
+.shell button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 6px;
+  border-radius: 24px;
+}
+
+/* The CarPlay area: the whole screen, or everything beside the truck's own OEM strip. Opaque. */
+.carplay {
+  position: absolute;
+  inset: 0 0 var(--oem-bottom, 0px) var(--oem-left, 0px);
+  /* Clipped, never scrolled: with `hidden` a focus or scroll-into-view inside scrolled the whole CarPlay area (in the
+     MAN Lion's Coach's screen opening Music, 55 pixels up, the bottom blank). */
+  overflow: clip;
+  transition:
+    left var(--motion-duration) var(--motion-ease),
+    bottom var(--motion-duration) var(--motion-ease),
+    opacity 360ms var(--motion-ease),
+    transform var(--motion-spring-duration) var(--motion-ease),
+    visibility 0s;
+}
+
+/* The shadows of what's drawn over Safari's page, on the page where it shows through (Shell.tsx): placed as the
+   CarPlay area is, over it, shown in the cut alone. An outer shadow is drawn only outside its box: never over what
+   casts it. */
+.page-shadows {
+  position: absolute;
+  inset: 0 0 var(--oem-bottom, 0px) var(--oem-left, 0px);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.page-shadows > div {
+  position: absolute;
+}
+
+/* Handed to the truck: CarPlay shrinks into AtlasPlay's button (its transform origin, Shell.tsx), staying
+   visible most of the way and fading only as it reaches the button, so it flows into it; the truck's own
+   screen shows. Hidden once small, so the screen underneath is the truck's alone. */
+.carplay.handed-over {
+  opacity: 0;
+  transform: scale(0.08);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    left var(--motion-duration) var(--motion-ease),
+    bottom var(--motion-duration) var(--motion-ease),
+    opacity 280ms var(--motion-ease) 200ms,
+    transform var(--motion-spring-duration) var(--motion-ease),
+    visibility 0s var(--motion-spring-duration);
+}
+
+/* AtlasPlay's button on the truck's own screen, while it's handed over: brings CarPlay back. The stock
+   screen isn't part of the page, so there is nothing to blur behind it: a dark disc instead of glass. */
+.return-button {
+  position: absolute;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgb(22 22 24 / 0.8);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.18),
+    var(--shadow-raised);
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
+  /* Coming back, it gives way at once as CarPlay grows out of it. */
+  transition:
+    opacity 160ms var(--motion-ease),
+    scale 320ms var(--motion-ease);
+}
+
+/* It's there from the start of the shrink, growing on the same spring, so CarPlay flows into it. */
+.shell .return-button.shown {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+  transition:
+    opacity 220ms var(--motion-ease) 40ms,
+    scale var(--motion-spring-duration) var(--motion-ease);
+}
+
+.shell .return-button.shown:active {
+  scale: 0.92;
+}
+
+.return-button img {
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+}
+
+/* The screen profile's UI scale: below 1 lays CarPlay out in more space and draws it smaller. */
+.carplay-content {
+  position: absolute;
+  inset: 0;
+  zoom: var(--ui-scale, 1);
+  /* Its height decides a short screen's compact sidebar and keyboard (sidebar below, keyboard.css). */
+  container: carplay / size;
+}
+
+/* The CarPlay area's own corners, black and round as real CarPlay's (owner 2026-11-03): round the sidebar at the
+   gap it keeps from the edges, the same all the way round, on any screen (its corners' radius and the margin).
+   Over everything in the CarPlay area but the cursor; black in either appearance, as the car's screen is. */
+.screen-corners {
+  --screen-radius: calc(var(--sidebar-radius) + var(--edge));
+  /* Each corner a square of black with a quarter circle taken out of it, within the element's own box: drawn
+     outside it (a shadow round a rounded box), the corners spilled past the CarPlay area in the screen changes'
+     snapshots (which keep an element's shadow but not its parent's clip). The circle's edge softened by a pixel. */
+  --corner: transparent calc(var(--screen-radius) - 1px), #000 var(--screen-radius);
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 100% 100%, var(--corner)) top left / var(--screen-radius) var(--screen-radius) no-repeat,
+    radial-gradient(circle at 0 100%, var(--corner)) top right / var(--screen-radius) var(--screen-radius) no-repeat,
+    radial-gradient(circle at 100% 0, var(--corner)) bottom left / var(--screen-radius) var(--screen-radius) no-repeat,
+    radial-gradient(circle at 0 0, var(--corner)) bottom right / var(--screen-radius) var(--screen-radius) no-repeat;
+  /* Over the screen changes' snapshots too, unmoving (transitions.css). */
+  view-transition-name: screen-corners;
+}
+
+/* Browser previews only: where the game draws the truck's own strip. */
+.game-strip-preview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 28px calc(var(--oem-left) + 28px);
+  background: repeating-linear-gradient(135deg, #1b1b1d 0 14px, #232326 14px 28px);
+  color: rgb(255 255 255 / 0.5);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+/* After the boot sequence, the first screen fades in. Other screen changes are animated by transitions.css;
+   screens have no entry animation of their own, so nothing can replay one when a transition ends. */
+.carplay-content.entering > .screen-slot > .screen {
+  animation: screen-in var(--motion-duration) var(--motion-ease) both;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+/* Sidebar: clock + signal, recent apps, Home button. */
+.sidebar {
+  position: absolute;
+  left: var(--edge);
+  top: var(--edge);
+  bottom: var(--edge);
+  width: var(--sidebar-width);
+  /* Almost a pill, like CarPlay's sidebar (owner 2026-10-28: 30 px looked rectangular on it), and every other
+     panel's since (--panel-radius). The clock and the buttons kept clear of the round ends. */
+  border-radius: var(--sidebar-radius);
+  /* The clock at the top, the truck and Home buttons at the bottom, and the apps in the middle of the whole sidebar,
+     always (owner 2026-11-13: "always, at all times, with no exception", as CarPlay's: reference/carplay-photos, its
+     apps' middle the sidebar's): rows above and below them of the same height. Where the clock or the buttons need
+     more than half the rest the apps move rather than cover them: a short sidebar's gaps are set to keep them in the
+     middle (its profile's `sidebarGaps`). */
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  /* Between the apps: a screen with little room for them tighter (--screen-app-gap). */
+  --sidebar-app-gap: var(--screen-app-gap, 18px);
+  /* The Home symbol as drawn this far from the bottom: where it was with its first, square button (38 below its box
+     of 64, the symbol 34 * 2/3 in its middle); a short sidebar's nearer (--screen-home-bottom). */
+  --sidebar-home-bottom: var(--screen-home-bottom, 58.67px);
+  /* The truck and Home buttons one group: each as tall as its symbol as drawn (the middle 2/3 of its box,
+     Sidebar.tsx; the truck's 24 units at a button scale of 1) and the gap between their symbols (owner 2026-11-13:
+     square buttons left a gap of most of a button between them; at the apps' gap they looked one symbol). A short
+     sidebar's closer (--screen-button-gap), where the apps in its middle would otherwise reach the truck. */
+  --sidebar-button-gap: var(--screen-button-gap, 36px);
+  /* The buttons' symbols' size, against their first: the screen's button size (--sidebar-button-scale). */
+  --sidebar-symbols: var(--sidebar-button-scale, 1);
+  --sidebar-button-height: calc(24px * var(--sidebar-symbols) + var(--sidebar-button-gap));
+  /* The clock this far from the top. */
+  --sidebar-top: 40px;
+  z-index: 1;
+}
+
+.status {
+  align-self: start;
+  margin-top: var(--sidebar-top);
+  text-align: center;
+}
+
+/* The clock and the signal at the sidebar's own scale (--sidebar-scale), the sidebar as wide as they need. */
+.time {
+  font-size: calc(34px * var(--sidebar-scale));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.signal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 4px;
+  font-size: calc(24px * var(--sidebar-scale));
+  font-weight: 600;
+}
+
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sidebar-app-gap);
+}
+
+/* Like CarPlay, the app on screen isn't boxed: it's simply the top one (navigation puts it there). Pressing an
+   icon shrinks it a little, like iOS. */
+.recent button {
+  display: block;
+  border-radius: calc(20px * var(--sidebar-icon-scale, 1));
+  transition: scale 160ms var(--motion-ease);
+}
+
+.shell .recent button:active {
+  scale: 0.92;
+}
+
+/* The copy of a sidebar icon its app grows out of (Sidebar.tsx), exactly over the icon. */
+.recent button {
+  position: relative;
+}
+
+.recent .launch-copy {
+  position: absolute;
+  inset: 0;
+}
+
+.recent img {
+  display: block;
+  width: calc(74px * var(--sidebar-icon-scale, 1));
+  height: calc(74px * var(--sidebar-icon-scale, 1));
+  filter: var(--shadow-icon);
+}
+
+/* The truck and Home buttons at the bottom of the sidebar. */
+.sidebar-actions {
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* The Home symbol --sidebar-home-bottom from the bottom: its button's box reaches below it by half what it adds. */
+  margin-bottom: calc(
+    var(--sidebar-home-bottom) - (var(--sidebar-button-height) - 34px * 2 / 3 * var(--sidebar-symbols)) / 2
+  );
+}
+
+.sidebar-button {
+  display: grid;
+  place-items: center;
+  width: calc(64px * var(--sidebar-button-scale, 1));
+  height: var(--sidebar-button-height);
+  border-radius: 50%;
+  transition: scale 160ms var(--motion-ease);
+}
+
+.shell .sidebar-button:active {
+  scale: 0.92;
+}
+
+/* The buttons' symbols, larger with them (--sidebar-symbols). */
+.home-button svg {
+  width: calc(34px * var(--sidebar-symbols));
+  height: calc(34px * var(--sidebar-symbols));
+}
+
+.truck-button svg {
+  width: calc(36px * var(--sidebar-symbols));
+  height: calc(36px * var(--sidebar-symbols));
+}
+
+/* The Home button's two icons share its place; the one for where it goes shows. */
+.home-button svg {
+  grid-area: 1 / 1;
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 300ms var(--motion-ease),
+    scale 300ms var(--motion-ease);
+}
+
+.home-button svg.shown {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Screen interaction cursor (Cursor.tsx): a soft touch point, centred on the mouse position. Left idle it
+   fades away, and fades back in as the mouse moves again, at the same unhurried pace. */
+.cursor {
+  position: absolute;
+  left: -22px;
+  top: -22px;
+  z-index: 40;
+  pointer-events: none;
+  transition: opacity 600ms var(--motion-ease);
+}
+
+.cursor.idle {
+  opacity: 0;
+}
+
+.cursor-dot {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.35);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.85),
+    0 4px 16px rgb(0 0 0 / 0.35);
+  transition:
+    scale 120ms var(--motion-ease),
+    background-color 260ms var(--motion-ease),
+    box-shadow 260ms var(--motion-ease);
+}
+
+.cursor-dot.pressed {
+  background: rgb(255 255 255 / 0.6);
+  scale: 0.82;
+}
+
+/* Over something light (Cursor.tsx): dark, the same shape. */
+.cursor.on-light .cursor-dot {
+  background: rgb(0 0 0 / 0.2);
+  box-shadow:
+    inset 0 0 0 2px rgb(0 0 0 / 0.72),
+    0 4px 16px rgb(0 0 0 / 0.18);
+}
+
+.cursor.on-light .cursor-dot.pressed {
+  background: rgb(0 0 0 / 0.36);
+}
+
+/* The outermost pixels of the image in the rim's colour (its `color`), where the game repeats them into a
+   screen's rim (Shell.tsx). 2 px: the game shrinks the image to 1024x512 for the screen, so its edge pixel
+   blends about 1.3 of ours. */
+.screen-rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px currentColor;
+  /* Above the cursor (40), and during screen changes too, where the cursor has a layer of its own. */
+  z-index: 50;
+  view-transition-name: screen-rim;
+}
+
+/* A short screen (a small one, its UI scaled up: the 7" Scania's, about 466 px tall in its own units; the
+   others are 700 and more): smaller icons and buttons in the sidebar, so its three apps and both buttons fit
+   in its height. */
+@container carplay (max-height: 520px) {
+  /* A slimmer sidebar, so the content keeps the room (the sidebar's edge, its width and a gap: where the screens
+     start, `--content-left`). The margin and the gaps are every screen's. */
+  .sidebar,
+  .screen-slot,
+  .keyboard,
+  .screen-corners {
+    --panel-radius: var(--sidebar-radius);
+    /* 96 units at a Text Size of 1, its clock (26 units) 68 of them. */
+    --sidebar-width: calc(96px + 68px * (var(--sidebar-scale) - 1));
+    --sidebar-radius: calc(var(--sidebar-width) * 0.45);
+    --content-left: calc(var(--edge) + var(--sidebar-width) + var(--tile-gap));
+    /* The keyboard about two thirds as tall, a narrower margin round it (keyboard.css: its corners still follow
+       the panel's, owner 2026-11-07). */
+    --keyboard-height: 230px;
+    --keyboard-margin: 8px;
+  }
+
+  .sidebar {
+    /* The gaps and the buttons' symbols smaller with the icons (54 units to 74: owner 2026-11-13, the symbols kept at
+       the full screens' size were larger than the icons here). The clock 22 from the top, the Home symbol where it
+       was with its first, square button (18 below its box of 50). */
+    --sidebar-app-gap: var(--screen-app-gap, 10px);
+    --sidebar-home-bottom: var(--screen-home-bottom, 31.67px);
+    --sidebar-button-gap: var(--screen-button-gap, 18px);
+    --sidebar-symbols: calc(var(--sidebar-button-scale, 1) * 54 / 74);
+    --sidebar-button-height: calc(24px * var(--sidebar-symbols) + var(--sidebar-button-gap));
+    --sidebar-top: 22px;
+  }
+
+  .time {
+    font-size: calc(26px * var(--sidebar-scale));
+  }
+
+  .signal {
+    margin-top: 2px;
+    font-size: calc(18px * var(--sidebar-scale));
+  }
+
+  .recent img {
+    width: calc(54px * var(--sidebar-icon-scale, 1));
+    height: calc(54px * var(--sidebar-icon-scale, 1));
+  }
+
+  .recent button {
+    border-radius: calc(15px * var(--sidebar-icon-scale, 1));
+  }
+
+  .sidebar-button {
+    width: calc(50px * var(--sidebar-button-scale, 1));
+  }
+}
+
+/* Screen changes, animated with View Transitions (state/launch.ts). The browser snapshots the screen before
+   and after a navigation; `html[data-transition]` says which kind of change it is:
+   - open:   an app grows out of the icon that opened it (Home or sidebar); Home zooms away behind it.
+   - close:  the app shrinks back into its Home icon; Home settles back into place.
+   - switch: anything else (Home and Dashboard) crossfades.
+   - appearance: dark and light; the whole screen crossfades as one (launch.ts animateAppearance). */
+
+:root {
+  --motion-spring-duration: 560ms;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--motion-duration);
+  animation-timing-function: var(--motion-ease);
+}
+
+/* Clicks go through the animation to the screen underneath, so the last one always counts (launch.ts). */
+::view-transition {
+  pointer-events: none;
+}
+
+html[data-transition='switch']::view-transition-old(root),
+html[data-transition='switch']::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+
+/* A change of appearance is one picture fading into the next: nothing morphs on its own but the cursor,
+   which stays live (below). */
+html[data-transition='appearance'] :not(.cursor) {
+  view-transition-name: none !important;
+}
+
+/* The sidebar stays where it is (its icons have names of their own and slide when the order changes). */
+::view-transition-old(sidebar) {
+  display: none;
+}
+
+::view-transition-new(sidebar) {
+  animation: none;
+}
+
+/* The sidebar is glass, and a snapshot can't bend or blur what's behind it (it's taken on its own). Its group does
+   that instead, live, over the screens animating beneath: the same frost and lens as the sidebar's (liquidGlass.css
+   `lg-system`: the numbers here are those, the group being outside the cab's own elements). The group is the page's,
+   as large as the sidebar is drawn, not laid out: its corners, its blur and its lens are the sidebar's times the
+   zoom the CarPlay area is drawn at (`--lg-sidebar-zoom`, and `--lg-sidebar-lens` a copy of the sidebar's lens at
+   that size: liquidGlass.ts `forGroup`). */
+::view-transition-group(sidebar) {
+  z-index: 1;
+  border-radius: calc(var(--sidebar-radius) * var(--lg-sidebar-zoom, 1));
+  backdrop-filter: blur(calc(14px * var(--lg-sidebar-zoom, 1))) var(--lg-sidebar-lens,) saturate(1.2);
+}
+
+html:has(.shell.appearance-light)::view-transition-group(sidebar) {
+  backdrop-filter: blur(calc(14px * var(--lg-sidebar-zoom, 1))) var(--lg-sidebar-lens,) saturate(1.3) brightness(0.89);
+}
+
+/* Layers are stacked as the page painted them before the change, so a window growing out of a sidebar icon
+   would start above the sidebar and cover it. The order is set instead: screens and the app window, then
+   the sidebar, its icons, and the cursor on top. (Closing into a sidebar icon, the window is over them all
+   but the cursor, below.) */
+::view-transition-group(*.recent) {
+  z-index: 2;
+}
+
+/* The cursor stays live and on top, following the mouse, while everything under it animates. */
+::view-transition-group(cursor) {
+  z-index: 4;
+  animation: none;
+}
+
+::view-transition-old(cursor) {
+  display: none;
+}
+
+::view-transition-new(cursor) {
+  animation: none;
+}
+
+/* --- The app window and its icon -------------------------------------------------------------------- */
+
+/* The frame moves and resizes on the spring; its corners go from the icon's to the window's. */
+::view-transition-group(app-window) {
+  animation-duration: var(--motion-spring-duration);
+  animation-timing-function: var(--motion-ease);
+}
+
+::view-transition-image-pair(app-window) {
+  overflow: hidden;
+}
+
+html[data-transition='open']::view-transition-image-pair(app-window) {
+  animation: launch-corners-open var(--motion-spring-duration) var(--motion-ease) both;
+}
+
+html[data-transition='close']::view-transition-image-pair(app-window) {
+  animation: launch-corners-close var(--motion-spring-duration) var(--motion-ease) both;
+}
+
+/* Both snapshots fill the frame, without stretching, while it changes shape. */
+::view-transition-old(app-window),
+::view-transition-new(app-window) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Opening: the icon gives way to the app almost at once. (Each pair mirrors, see "Everything else".) */
+html[data-transition='open']::view-transition-old(app-window) {
+  animation: launch-fade-out 180ms var(--motion-ease) both;
+}
+
+html[data-transition='open']::view-transition-new(app-window) {
+  animation: launch-fade-in 180ms var(--motion-ease) both;
+}
+
+/* Closing into a sidebar icon: the window over the sidebar the whole way, landing on its icon in front; the
+   strip of it that was behind the sidebar's glass cut off, so at full size it covers only what was beside
+   the sidebar (launch.ts intoSidebar). The icon it becomes is whole. */
+html[data-transition='close'][data-into-sidebar]::view-transition-group(app-window) {
+  z-index: 3;
+}
+
+/* Its cut edge rounded as an app panel's corners (--panel-radius) at full size, its corners closing in to the
+   icon's as it shrinks, as the frame's do. The fade is the close's own (below), restated with it. */
+html[data-transition='close'][data-into-sidebar]::view-transition-old(app-window) {
+  animation:
+    launch-fade-out 300ms cubic-bezier(0.37, 0, 0.63, 1) 100ms both,
+    launch-cut-corners var(--motion-spring-duration) var(--motion-ease) both;
+}
+
+@keyframes launch-cut-corners {
+  from {
+    clip-path: inset(0 0 0 var(--launch-window-cut, 0%) round var(--panel-radius));
+  }
+  to {
+    clip-path: inset(0 0 0 var(--launch-window-cut, 0%) round var(--launch-icon-radius));
+  }
+}
+
+/* Closing: the app blends into the icon as it comes to touch it, half blended at 250 ms (the window 90% of
+   the way there on its curve), slowly: from 100 ms to 400 ms, on a sine's gentle ease in and out (not the
+   spring, whose quick start would make the change all at once). */
+html[data-transition='close']::view-transition-old(app-window) {
+  /* Restated for closing into the sidebar, above: change both together. */
+  animation: launch-fade-out 300ms cubic-bezier(0.37, 0, 0.63, 1) 100ms both;
+}
+
+html[data-transition='close']::view-transition-new(app-window) {
+  animation: launch-fade-in 300ms cubic-bezier(0.37, 0, 0.63, 1) 100ms both;
+}
+
+/* --- Everything else ---------------------------------------------------------------------------------- */
+
+/* The page is transparent outside its content (the game's own screen and OEM strip show there), so the
+   before and after snapshots must add up to fully opaque at every moment, or the game's screen shows
+   through mid-change. The browser does that by blending them with plus-lighter, set in its own animations;
+   replacing those animations drops it, so it's set here again, and each pair's fades mirror each other
+   (same duration and curve: x + (1 - x) = 1). */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(app-window),
+::view-transition-new(app-window) {
+  mix-blend-mode: plus-lighter;
+}
+
+/* The page's snapshots are drawn over the page, outside the CarPlay area's own clip, so Home zooming (below)
+   would reach into the truck's strip beside it: they're cut to the CarPlay area here. On the pair, which
+   doesn't move, so the cut doesn't zoom with them. (The strip's insets are put on <html> for this: Shell.tsx.) */
+::view-transition-image-pair(root) {
+  clip-path: inset(0 0 var(--oem-bottom, 0px) var(--oem-left, 0px) round var(--carplay-corner, 0px));
+}
+
+/* The CarPlay area's black round corners (shell.css `.screen-corners`) stay over every snapshot, where they are:
+   the app window growing to its full size (the whole CarPlay area, square) and shrinking from it covered them
+   (owner 2026-11-03). Snapshots can't be cut without leaving the corners see-through meanwhile (the game's own
+   screen shows where the page draws nothing): the corners are a snapshot of their own instead, on top, still. */
+::view-transition-group(screen-corners) {
+  z-index: 5;
+  animation: none;
+}
+
+::view-transition-old(screen-corners) {
+  display: none;
+}
+
+::view-transition-new(screen-corners) {
+  animation: none;
+}
+
+/* Opening: Home (wallpaper and icons) zooms gently towards the player as the app's screen fades in. */
+html[data-transition='open']::view-transition-old(root) {
+  animation: launch-zoom-away 420ms var(--motion-ease) both;
+}
+
+html[data-transition='open']::view-transition-new(root) {
+  animation: launch-fade-in 420ms var(--motion-ease) both;
+}
+
+/* Closing: Home settles back from that zoom as the app's screen fades out. */
+html[data-transition='close']::view-transition-old(root) {
+  animation: launch-fade-out var(--motion-spring-duration) var(--motion-ease) both;
+}
+
+html[data-transition='close']::view-transition-new(root) {
+  animation: launch-settle var(--motion-spring-duration) var(--motion-ease) both;
+}
+
+@keyframes launch-corners-open {
+  from {
+    border-radius: var(--launch-icon-radius);
+  }
+  to {
+    border-radius: 0;
+  }
+}
+
+@keyframes launch-corners-close {
+  from {
+    border-radius: 0;
+  }
+  to {
+    border-radius: var(--launch-icon-radius);
+  }
+}
+
+@keyframes launch-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes launch-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes launch-zoom-away {
+  to {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes launch-settle {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+/* --- Home and the Dashboard trading places (CabinApp.tsx `Screens`) ----------------------------------------
+   Not a View Transition: nothing morphs between the two, and the live screens keep their glass blurring the
+   real wallpaper while they move (a snapshot's glass has nothing behind it). The screens scale; only their
+   pieces fade, since fading a whole screen (opacity) would cut its glass off from the wallpaper too.
+   To the Dashboard, Home's icons zoom gently towards the player as the Dashboard settles in from a little
+   smaller; back to Home, the other way round: the same language as opening and closing apps. */
+
+.screen-slot {
+  position: absolute;
+  inset: 0;
+}
+
+.screen-slot.leaving {
+  pointer-events: none;
+}
+
+.screen-slot.to-dashboard.leaving {
+  animation: slot-to-large var(--switch-duration) var(--motion-ease) both;
+}
+
+.screen-slot.to-dashboard.entering {
+  animation: slot-from-small var(--switch-duration) var(--motion-ease) both;
+}
+
+.screen-slot.to-home.leaving {
+  animation: slot-to-small var(--switch-duration) var(--motion-ease) both;
+}
+
+.screen-slot.to-home.entering {
+  animation: slot-from-large var(--switch-duration) var(--motion-ease) both;
+}
+
+.screen-slot.leaving :is(.home-grid .app > img, .home-grid .label, .dashboard .map-tile, .dashboard .widget) {
+  animation: launch-fade-out var(--switch-duration) var(--motion-ease) both;
+}
+
+.screen-slot.entering :is(.home-grid .app > img, .home-grid .label, .dashboard .map-tile, .dashboard .widget) {
+  animation: launch-fade-in var(--switch-duration) var(--motion-ease) both;
+}
+
+:root {
+  /* Must match SWITCH_MS in CabinApp.tsx. */
+  --switch-duration: 420ms;
+}
+
+@keyframes slot-to-large {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes slot-from-large {
+  from {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes slot-to-small {
+  to {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes slot-from-small {
+  from {
+    transform: scale(0.96);
+  }
+}
+
+/* Home: the app grid in the space right of the sidebar, in pages side by side. Like CarPlay, a page holds as
+   many columns and rows as fit (home/pages.ts): 4 x 2 on the full 16:9 screen (1078 px wide), 5 x 2 in the
+   Scania Smart Dash's area at its 0.9 scale (1114). A drag sideways turns the page; dots below show which. */
+.screen.home {
+  left: var(--content-left, 170px);
+  right: var(--edge);
+  top: var(--edge);
+  bottom: var(--edge);
+}
+
+.home-pages {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+/* The pages side by side, moved by transform (Home.tsx): following a drag at once, then on to the page it settles on
+   from wherever it was let go. */
+.home-track {
+  display: flex;
+  height: 100%;
+  transition: transform 450ms var(--motion-ease);
+  will-change: transform;
+}
+
+.home-track.dragging {
+  transition: none;
+}
+
+.home-grid {
+  flex: 0 0 100%;
+  display: grid;
+  align-content: center;
+  /* Its rows and the gap between them: pages.ts (rowLayout), as tall as their names need. */
+}
+
+.home-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  translate: -50% 0;
+  display: flex;
+  gap: 4px;
+}
+
+.shell .home-dot {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+}
+
+.home-dot::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0.35;
+  transition: opacity 300ms var(--motion-ease);
+}
+
+.home-dot.shown::before {
+  opacity: 1;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.app img {
+  width: 138px;
+  height: 138px;
+  filter: var(--shadow-icon-large);
+}
+
+.label {
+  padding: 5px 16px 6px;
+  border-radius: 14px;
+  background: var(--chip);
+  backdrop-filter: blur(16px) saturate(150%);
+  max-width: 100%;
+  /* Never squeezed by a short row (with overflow hidden, a flex item may shrink below its text): its lines are what
+     Home measures to make its row as tall as they need. */
+  flex-shrink: 0;
+  overflow: hidden;
+  /* Two lines at most (a long name goes onto the second: owner 2026-10-24), each name's line centred. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: calc(28px * var(--text-scale, 1));
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Compact (pages.ts: a short screen, where full-size cells don't fit two rows): smaller icons and names. */
+.home-pages.compact .app {
+  gap: 8px;
+}
+
+.home-pages.compact .app img {
+  width: 84px;
+  height: 84px;
+}
+
+.home-pages.compact .label {
+  padding: 3px 10px 4px;
+  border-radius: 10px;
+  font-size: calc(19px * var(--text-scale, 1));
+}
+
+/* An app's window: the whole CarPlay area, opaque (the sidebar floats over it). */
+.screen.app-window {
+  background: var(--app-background);
+}
+
+/* The app's content fills the space right of the sidebar. */
+.app-panel {
+  position: absolute;
+  left: var(--content-left, 170px);
+  right: var(--edge);
+  top: var(--edge);
+  bottom: var(--edge);
+}
+
+.maps-app {
+  display: flex;
+}
+
+/* Development placeholder (see AppScreen.tsx). */
+.not-built {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.not-built img {
+  width: 120px;
+  height: 120px;
+  filter: var(--shadow-icon-large);
+}
+
+.not-built .name {
+  margin-top: 6px;
+  font-size: calc(34px * var(--text-scale, 1));
+  font-weight: 650;
+}
+
+.not-built .note {
+  font-size: calc(22px * var(--text-scale, 1));
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+/* AtlasPlay · use the usable panel as the measuring box, including the Scania 7-inch layout. */
+.ap-home, .ap-radio { container-type: size; }
+.ap-home { display: flex; flex-direction: column; justify-content: center; }
+.ap-home::before {
+  content:''; position:absolute; inset:-15% 30% -15% -50%; pointer-events:none;
+  background:linear-gradient(90deg,#081221de 10%,#07132494 68%,transparent);
+  z-index:-1;
+}
+.ap-home { isolation:isolate; }
+.ap-title { margin: 0 0 5.2cqh 3cqw; max-width: 46%; }
+.ap-mark { display:flex; align-items:center; gap:1.2cqw; color:#ffc27f; letter-spacing:.28em;
+  font-size:min(2.05cqw,3.45cqh); font-weight:750; }
+.ap-mark::before { content:''; width:1.8em; height:.67em; transform:skewX(-25deg);
+  background:linear-gradient(90deg,currentColor 26%,transparent 26% 37%,currentColor 37% 63%,transparent 63% 74%,currentColor 74%); }
+.ap-brand { font-size:min(7.4cqw,12cqh); text-transform:uppercase; letter-spacing:-.045em;
+  font-weight:780; line-height:1.04; margin:1.8cqh 0 .5cqh; }
+.ap-brand,.ap-model,.ap-name,.ap-preset-name { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.ap-model { font-size:min(3.1cqw,5cqh); opacity:.88; font-weight:550; }
+.ap-grid { display:grid; width:54%; margin-left:1.35cqw; grid-template-columns:repeat(4,minmax(0,1fr));
+  row-gap:3.7cqh; }
+.shell .ap-tile { display:flex; flex-direction:column; align-items:center; gap:1.12cqh; min-width:0;
+  font-size:min(2.04cqw,3.6cqh); font-weight:620; transition:transform .14s ease; }
+.ap-icon { width:min(9.8cqw,16cqh); aspect-ratio:1; filter:drop-shadow(0 5px 9px #050f253d); }
+.ap-name { max-width:100%; padding:.18em .48em; border-radius:.48em; background:#050d1d94; color:white; }
+.ap-home .ap-title { color:white; text-shadow:0 2px 14px #09182f61; }
+.ap-home .ap-mark { color:#ffcf95; }
+.shell.appearance-light .ap-home::before { background:linear-gradient(90deg,#f7faffdc 15%,#ebf4ffc7 62%,transparent); }
+.shell.appearance-light .ap-title { color:#0c2141; text-shadow:none; }
+.shell.appearance-light .ap-mark { color:#204c7c; }
+.shell.appearance-light .ap-name { color:#0c2141; background:#ffffffde; }
+.shell .ap-back { position:absolute; z-index:2; left:var(--content-left); bottom:var(--edge);
+  border-radius:28px; font-size:22px; font-weight:650; padding:8px 20px; background:var(--app-background); }
+.shell .ap-switch { margin:4px auto 0; display:flex; align-items:center; justify-content:center;
+  gap:6px; background:rgb(136 158 194 / .24); width:106px; height:40px; border-radius:24px; font-size:20px; font-weight:650; }
+.shell .ap-switch svg { height:27px; width:27px; }
+.shell .ap-switch span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:67px; }
+.shell .ap-switch:active, .shell .ap-tile:active, .ap-radio button:active { transform:scale(.93); }
+@container carplay (max-height: 520px) {
+  .shell .ap-switch { height:30px; width:78px; font-size:15px; gap:3px; margin-top:2px; }
+  .shell .ap-switch svg { height:21px; width:21px; }
+  .shell .ap-switch span { max-width:46px; }
+  .shell .ap-back { font-size:16px; padding:5px 12px; }
+}
+.ap-radio {
+  --ink:#f3f7ff; --sub:#b4c6de; --accent:#ffc17c; --active:#233953; --line:#30405b;
+  display:grid; grid-template-columns:53% 47%; align-items:center; color:var(--ink); overflow:hidden;
+  background:radial-gradient(ellipse at 13% 15%,#213e5f,transparent 63%),#0e1a2c;
+  border-radius:var(--panel-radius,42px);
+}
+.appearance-light .ap-radio {
+  --ink:#0a2341; --sub:#3e5570; --accent:#a74404; --active:#d1e1f8; --line:#bacde2;
+  background:linear-gradient(125deg,#dcecff,#f0f5fc 65%);
+}
+.ap-card { display:flex; align-items:center; justify-content:center; flex-direction:column; min-width:0; }
+.ap-status { font-size:min(2.3cqw,3.8cqh); color:var(--accent); letter-spacing:.09em; text-transform:uppercase; font-weight:700; }
+.ap-status::before { content:''; display:inline-block; width:.45em; height:.45em; background:currentColor;
+  border-radius:50%; vertical-align:.14em; margin-right:.55em; }
+.ap-radio[data-status=playing] .ap-status::before { background:#23ce82; }
+.ap-meter { height:13cqh; width:65%; display:flex; align-items:center; gap:.44cqw; margin:5cqh 0; color:var(--accent); }
+.ap-meter i { display:block; flex:1; border-radius:30px; background:currentColor; opacity:.55; }
+.ap-radio[data-status=playing] .ap-meter i { opacity:1; animation:ap-pulse 750ms ease-in-out infinite alternate; }
+@keyframes ap-pulse { from {transform:scaleY(.32)} to {transform:scaleY(1.05)} }
+@media(prefers-reduced-motion:reduce){.ap-radio[data-status=playing] .ap-meter i {animation:none}}
+.ap-station { font-size:min(5.9cqw,9cqh); font-weight:730; margin:0; letter-spacing:-.035em; }
+.ap-area { font-size:min(3cqw,4.5cqh); color:var(--sub); }
+.ap-controls { display:flex; align-items:center; gap:2.4cqw; margin:5.4cqh 0 3.8cqh; }
+.shell .ap-toggle,.shell .ap-skip { display:grid; place-items:center; width:min(8.5cqw,13cqh);
+  aspect-ratio:1; border-radius:50%; color:var(--ink); }
+.shell .ap-toggle { width:min(10.6cqw,16cqh); color:var(--app-background); background:var(--accent); }
+.ap-controls svg { width:50%; }
+.ap-level { display:flex; align-items:center; width:85%; justify-content:center; font-variant-numeric:tabular-nums; }
+.ap-volume { width:50%; height:5cqh; accent-color:var(--accent); margin:0; }
+.shell .ap-level-step { font-size:min(4cqw,6.5cqh); width:15%; height:9cqh; }
+.ap-percent { font-size:2.2cqw; color:var(--sub); width:16%; text-align:right; }
+.ap-stations { margin-right:3cqw; min-width:0; max-height:87cqh; overflow:auto; }
+.ap-list-title { font-size:min(3.8cqw,6.4cqh); margin:0 0 2cqh 1.6cqw; }
+.shell .ap-preset { display:flex; align-items:center; gap:2.1cqw; width:100%;
+  font-size:min(3.1cqw,5.25cqh); font-weight:610; height:13.6cqh; padding:0 2.2cqw;
+  border-bottom:1px solid var(--line); text-align:left; }
+.ap-number { font-weight:600; color:var(--sub); font-size:.69em; }
+.shell .ap-preset[aria-pressed=true] { background:var(--active); border-radius:2.4cqw; border-color:transparent; }
+.ap-preset[aria-pressed=true] .ap-number { color:var(--accent); }
+
+/* Flat mode skips both the lens loop and CSS backdrop compositing. */
+html.reduce-transparency *, html.reduce-transparency *::before, html.reduce-transparency *::after {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+html.reduce-transparency .ap-meter i { animation:none !important; }
+.appearance-dark .wallpaper-stack:has(img[src*="/wallpapers/trucks/"])::after{
+  content:""; position:absolute; inset:0; background:rgba(2,10,24,.45); pointer-events:none;
+}
+.appearance-dark .wallpaper-stack img[src*="/wallpapers/trucks/"] { object-position:75% center; }
+.appearance-light .wallpaper-stack img[src*="/wallpapers/trucks/"] { object-position:75% center; }
+.shell .safari-app.full-screen { inset:0; border-radius:0; background:black; }
+.shell .safari-app.full-screen :is(.sf-content,.sf-page){ border-radius:0; inset:0; }
+.carplay-content:has(.safari-app.full-screen) .sidebar{ display:none; }
+.atlas-browser-links {display:flex; gap:16px; flex-wrap:wrap; margin-block:20px;}
+.shell .atlas-browser-links button { display:flex; align-items:center; gap:10px; padding:12px 20px; background:#778baa33; font-weight:650; border-radius:20px; font-size:23px; }
+
+.shell .atlas-sleep { position:absolute; inset:0; z-index:2147483600; display:grid; place-items:center;
+  width:100%; height:100%; background:#000; color:#e9e9ea; border-radius:0; font-size:min(10.6vw,18vh); font-weight:350; font-variant-numeric:tabular-nums; letter-spacing:-.035em; }
+.shell:has(.atlas-sleep) .carplay { visibility:hidden; }
+.shell:has(.atlas-sleep) :is(.cursor,.screen-corners,.screen-rim) {display:none;}
+.ap-station { font-size:min(4.5cqw,7.8cqh); max-width:96%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ap-stations { overscroll-behavior:contain; touch-action:pan-y; scrollbar-width:thin; }
+
+.shell.sidebar-hidden .sidebar {display:none}
+.shell.sidebar-hidden :is(.screen-slot,.keyboard,.screen-corners,.carplay-content) {--content-left:var(--edge)}
+.atlas-quick-display > [role="switch"]:last-child {grid-column:1/-1}
+.shell .atlas-import {display:flex; justify-content:center; align-items:center; width:100%; padding:20px;
+  border-radius:20px; background:#ffbf79; color:#12233a; font-size:24px; font-weight:650;}
+.wallpaper-choice img {object-fit:cover}
+
+html,body {color:#ecf2ff;background:#0a1019;font-family:'Segoe UI',Arial,sans-serif;overflow:auto}
+body {display:flex;align-items:center;justify-content:safe center;flex-direction:column;gap:18px; min-height:100dvh;height:auto;padding:24px 0}
+header, footer, #device { width:min(94vw, 1290px, calc((100dvh - 176px)*1.63));min-width:min(94vw,540px)}
+header,footer {display:flex;flex-wrap:wrap; align-items:center;justify-content:space-between;gap:12px}
+header strong {font-size:22px;letter-spacing:-.8px} header small {font-weight:450;letter-spacing:0;color:#b0bed0;font-size:14px;margin-left:8px}
+header label {display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#b0bed0}
+header select, footer button {font:inherit;font-size:14px;background:#192639;color:#edf4ff;border:1px solid #39465a;padding:9px 13px;border-radius:12px;cursor:pointer}
+footer {font-size:14px;color:#acbacd;line-height:1.5}
+footer span {max-width:69ch}
+#device {flex-shrink:0;position:relative;aspect-ratio:1280/784; box-shadow:0 16px 55px #0008;border-radius:6% / 10%;overflow:hidden;background:black}
+#cab {transform-origin:0 0;position:absolute;top:0;left:0;width:1280px;height:784px;font-family:'Segoe UI',Arial,sans-serif}
+#cab .sidebar {background:#101e32aa;border:1px solid #ffffff4d;backdrop-filter:blur(30px)}
+#cab.appearance-light .sidebar {background:#f4f9ffbf}
+#cab .sidebar-actions {display:flex;gap:10px;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 24px}
+#cab .preview-home {font-size:45px;line-height:1.1;width:84px;height:64px;display:grid;place-items:center}
+#cab .preview-home img {width:60px;border-radius:17px}
+#cab .ap-switch {font-size:20px}
+#cab .hint-panel {padding:7%;text-align:left;display:flex; flex-direction:column;justify-content:center;align-items:start;
+  gap:18px;font-size:31px;line-height:1.35;background:var(--app-background);border-radius:44px}
+#cab .hint-panel h2 {margin:0}
+#cab .hint-panel button {padding:17px 25px;background:var(--chip);border-radius:24px}
+#cab .hint-panel .group {display:flex;gap:15px;flex-wrap:wrap}
+#cab .app-window {border-radius:0}
+#cab .ap-home {isolation:isolate}
+#cab .ap-tile:hover img {transform:scale(1.06)}
+#cab .ap-switch:hover,#cab .ap-preset:hover {background:#88a4c44a}
+@media(max-width:700px){body{padding:14px 0}header small{display:block;margin:3px 0}footer{font-size:13px}header label{font-size:0}}
+</style>
+<header>
+  <strong>AtlasPlay <small>Cab preview</small></strong>
+  <label>Simulated truck
+    <select aria-label="Simulated truck" id="truck">
+      <option value="scania">Scania S</option>
+      <option value="volvo">Volvo FH</option>
+      <option value="daf">DAF XG+</option>
+    </select>
+  </label>
+</header>
+<div id="device">
+  <main id="cab" class="shell">
+    <div class="carplay">
+      <div class="wallpaper-stack"><img class="wallpaper" alt="" id="photo"></div>
+      <div class="carplay-content">
+        <aside class="sidebar">
+          <div class="status"><div class="time" id="clock"></div><button id="theme" type="button" class="ap-switch"></button></div>
+          <nav class="recent" id="recent"></nav>
+          <div class="sidebar-actions"><button type="button" id="home" class="preview-home" aria-label="Home"></button></div>
+        </aside>
+        <div class="screen-slot" id="panel"></div>
+        <div class="screen-corners"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<footer><span>Try the sun or moon, switch trucks, or tune the radio. Web players open in browser tabs here. The Windows build uses the truck screen.</span>
+<button type="button" id="reset">Back to Home</button></footer>
+<script>
+'use strict'
+// AtlasPlay · Live streams only. No audio is bundled, recorded or started on page load.
+// Add direct HTTPS streams here before building. Keep each id unique.
+const stations                                                                   = [
+  { id: 'mars', name: 'Radio Mars', area: 'Casablanca', url: 'https://radiomars.ice.infomaniak.ch/radiomars-128.mp3', backup: [] },
+  { id: 'hit', name: 'Hit Radio', area: 'Rabat', url: 'https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3', backup: ['https://stream.zeno.fm/une3a02mb'] },
+  { id: 'aswat', name: 'Aswat', area: 'Maroc', url: 'https://broadcast.ice.infomaniak.ch/aswat-high.mp3?.mp3', backup: ['https://broadcast.ice.infomaniak.ch/aswat-high.mp3'] },
+  { id: 'plus', name: 'Radio Plus', area: 'Agadir', url: 'https://stream.zeno.fm/bqdbb6hd0neuv', backup: ['https://stream-158.zeno.fm/bqdbb6hd0neuv', 'https://hosting.studioradiomedia.fr:3040/stream', 'https://stream.radio.co/s8cc7a5da4/listen'] },
+  { id: 'mfm', name: 'MFM Radio', area: 'Maroc', url: 'https://a5.asurahosting.com:7980/radio.mp3', backup: [] },
+  { id: 'atlantic-radio', name: 'Atlantic Radio', area: 'Maroc', url: 'https://atlantic-sonic.nindohost.net:9300/stream', backup: [] },
+  { id: 'cap-radio', name: 'Cap Radio', area: 'Maroc', url: 'https://listen.radioking.com/radio/710810/stream/776366', backup: ['https://listen.radioking.com/radio/710810/stream/776360'] },
+  { id: 'hashtag-radio', name: 'Hashtag Radio', area: 'Maroc', url: 'https://listen.radioking.com/radio/592426/stream/653230', backup: [] },
+  { id: 'marrakech-plus', name: 'Marrakech Plus', area: 'Marrakech', url: 'https://cast5.my-control-panel.com/proxy/marrakec/stream', backup: [] },
+  { id: 'medi1-hits', name: 'Medi1 Hits', area: 'Maroc', url: 'https://cdn.live.easybroadcast.io/medi1radio/Hits', backup: [] },
+  { id: 'medi1-tarab', name: 'Medi1 Tarab', area: 'Maroc', url: 'https://cdn.live.easybroadcast.io/medi1radio/Tarab', backup: [] },
+  { id: 'medina-fm', name: 'Medina FM', area: 'Maroc', url: 'https://medinafm.ice.infomaniak.ch/medinafm-128.mp3', backup: ['https://medinafm.ice.infomaniak.ch/medinafm-64.mp3'] },
+  { id: 'medina-amazigh', name: 'Medina Amazigh', area: 'Maroc', url: 'https://medinaamazigh.ice.infomaniak.ch/medinaamazigh-128.mp3', backup: [] },
+  { id: 'medina-andalou', name: 'Medina Andalou', area: 'Maroc', url: 'https://medinaandalou.ice.infomaniak.ch/medinaandalou-128.mp3', backup: [] },
+  { id: 'medina-nostalgie', name: 'Medina Nostalgie', area: 'Maroc', url: 'https://medinanachat.ice.infomaniak.ch/medinanachat-128.mp3', backup: [] },
+  { id: 'medina-tarab', name: 'Medina Tarab', area: 'Maroc', url: 'https://medinatarab.ice.infomaniak.ch/medinatarab-128.mp3', backup: [] },
+  { id: 'ness-radio', name: 'Ness Radio', area: 'Maroc', url: 'https://radio.nessradio.net:8212/nessradio-hd', backup: [] },
+  { id: 'radio-azawan', name: 'Radio Azawan', area: 'Maroc', url: 'https://az-maroc.ice.infomaniak.ch/az-maroc-128.mp3', backup: [] },
+  { id: 'radio-marrakech', name: 'Radio Marrakech', area: 'Marrakech', url: 'https://listen.radioking.com/radio/654328/stream/717928', backup: [] },
+  { id: 'rim-radio', name: 'RIM Radio', area: 'Maroc', url: 'https://streaming.rimradio.ma/live', backup: [] },
+  { id: 'yabiladi-azawan', name: 'Yabiladi Azawan', area: 'Maroc', url: 'https://radio.yabiladi.com:9002/;stream.mp3', backup: [] },
+  { id: 'yabiladi-chaabi', name: 'Yabiladi Chaabi', area: 'Maroc', url: 'https://radio.yabiladi.com:8102/;stream.mp3', backup: [] },
+  { id: 'yabiladi-radio', name: 'Yabiladi Radio', area: 'Maroc', url: 'https://radio.yabiladi.com:8002/;stream.mp3', backup: [] },
+]
+
+                                                                                                     
+                                          
+const key = 'atlas.radio.v1'
+function initial()             {
+  const state             = { index: 0, status: 'idle', volume: 0.6 }
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{}')
+    state.index = Math.max(0, stations.findIndex((s) => s.id === saved.station))
+    if (Number.isFinite(saved.volume)) state.volume = Math.max(0, Math.min(1, saved.volume))
+  } catch { /* A restricted profile still has the presets. */ }
+  return state
+}
+
+function createRadio(makeAudio                         = () => new Audio()) {
+  let state = initial()
+  let stream                          = null
+  let timeout                                           
+  const bridge = typeof window === 'undefined' ? undefined : window.chrome?.webview
+  let attemptId = 0
+  let nativeToken                = null
+  let detach                          
+  let level = state.volume
+  const listeners = new Set          ()
+  function update(change                     ) {
+    const before = state
+    state = { ...state, ...change }
+    if (before.volume !== state.volume || before.index !== state.index) {
+      try {
+        localStorage.setItem(key, JSON.stringify({ station: stations[state.index].id, volume: state.volume }))
+      } catch { /* Preference changes still apply to this drive. */ }
+    }
+    const started = before.status !== 'playing' && state.status === 'playing'
+    for (const fn of listeners) fn(started)
+  }
+  function close() {
+    clearTimeout(timeout)
+    timeout = undefined
+    if (nativeToken !== null) {
+      const number = nativeToken
+      nativeToken = null
+      detach?.()
+      detach = undefined
+      try { bridge?.postMessage({ type: 'radioStop', number }) } catch { /* Host closed. */ }
+    }
+    const old = stream
+    stream = null
+    if (old) {
+      old.onplaying = old.onwaiting = old.onstalled = old.onerror = old.onended = null
+      old.pause()
+      old.removeAttribute('src')
+      old.load()
+      old.remove?.()
+    }
+  }
+  function stop() {
+    close()
+    update({ status: 'idle' })
+  }
+  function play(index = state.index, attempt = 0, windowsFirst = true) {
+    if (!Number.isInteger(index) || !stations[index]) return
+    close()
+    if (windowsFirst && bridge) {
+      const number = ++attemptId
+      nativeToken = number
+      update({ index, status: 'loading' })
+      const fallback = () => {
+        if (nativeToken === number) play(index, 0, false)
+      }
+      const receive = (event       ) => {
+        const reply = (event                                                   ).detail
+        if (nativeToken !== number || reply?.number !== number) return
+        if (!reply.playing) return fallback()
+        clearTimeout(timeout)
+        timeout = undefined
+        update({ status: 'playing' })
+      }
+      window.addEventListener('atlas-radio', receive)
+      detach = () => window.removeEventListener('atlas-radio', receive)
+      timeout = setTimeout(fallback, 8500)
+      try { bridge.postMessage({ type: 'radioTune', number, index, level }) } catch { fallback() }
+      return
+    }
+    const audio = makeAudio()
+    stream = audio
+    audio.volume = level
+    audio.muted = false
+    audio.preload = 'auto'
+    // Keep one attached audio element across app changes. A cross-origin stream
+    // goes directly to the audio decoder, without WebAudio or a CORS requirement.
+    if (typeof document !== 'undefined' && document.body && audio instanceof HTMLAudioElement) {
+      audio.hidden = true
+      document.body.append(audio)
+    }
+    const station = stations[index]
+    const choices = [station.url, ...station.backup]
+    // A bounded reconnect to the primary after exhausting any known mirrors.
+    const source = choices[attempt] ?? choices[0]
+    let connected = false
+    const fail = () => {
+      if (stream !== audio) return
+      close()
+      if (attempt < choices.length) {
+        play(index, attempt + 1, false)
+        return
+      }
+      update({ status: 'error' })
+    }
+    const waiting = () => {
+      if (stream !== audio) return
+      if (state.status !== 'loading' || state.index !== index) update({ index, status: 'loading' })
+      // Repeated waiting/stalled events must not continually extend the deadline.
+      if (timeout == null) timeout = setTimeout(fail, connected ? 12000 : 9000)
+    }
+    audio.onerror = audio.onended = fail
+    audio.onwaiting = waiting
+    audio.onstalled = () => { if (audio.readyState < 3) waiting() }
+    audio.onplaying = () => {
+      if (stream !== audio) return
+      clearTimeout(timeout)
+      timeout = undefined
+      connected = true
+      update({ status: 'playing' })
+    }
+    waiting()
+    try {
+      audio.src = source
+      audio.load()
+      void audio.play().catch(fail)
+    } catch { fail() }
+  }
+  function sendVolume(value        ) {
+    if (!Number.isFinite(value)) return
+    level = Math.max(0, Math.min(1, value))
+    if (stream) stream.volume = level
+    if (nativeToken !== null) bridge?.postMessage({ type: 'radioVolume', number: nativeToken, level })
+  }
+  function skip(direction        ) {
+    play((state.index + direction + stations.length) % stations.length)
+  }
+  return {
+    name: 'atlasRadio',
+    get: () => state,
+    subscribe(fn          ) { listeners.add(fn); return () => { listeners.delete(fn) } },
+    playingHere: () => stream !== null || nativeToken !== null,
+    output: () => nativeToken !== null ? 'Windows' : stream ? 'Web' : '',
+    pauseHere: stop, resumeHere: () => play(),
+    tune(index        ) { level = state.volume; play(index) },
+    toggle() { if (stream || nativeToken !== null) stop(); else { level = state.volume; play() } },
+    skip,
+    volume: () => state.volume,
+    sendVolume,
+    setVolume(value        ) { sendVolume(value); update({ volume: level }) },
+  }
+}
+const radio = createRadio()
+
+// AtlasPlay · The same views run in the in-cab app and in the no-install preview.
+// Every variable label is placed as text, including mod truck names received from the game.
+                                                  
+
+
+const quickApps = ['youtubeWeb', 'spotify', 'deezer', 'netflix', 'radio', 'maps', 'safari', 'all']         
+                                                 
+                                                                    
+
+function el                                       (tag   , cls        , text         ) {
+  const node = document.createElement(tag)
+  node.className = cls
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+function button(cls        , label        , run            ) {
+  const node = el('button', cls)
+  node.type = 'button'
+  node.setAttribute('aria-label', label)
+  node.onclick = run
+  return node
+}
+
+function makeHome(root             , truck                  , tiles             , launch                        ) {
+  const brand = truck?.brand || truck?.brandId || 'AtlasPlay'
+  const title = el('div', 'ap-title')
+  const line = el('div', 'ap-mark', 'ATLASPLAY')
+  const name = el('h1', 'ap-brand', brand)
+  const model = truck?.name || ''
+  const detail = model.toLowerCase().startsWith(brand.toLowerCase()) ? model.slice(brand.length).replace(/^[\s._-]+/, '') : model
+  title.append(line, name)
+  if (detail) title.append(el('div', 'ap-model', detail.replaceAll('_', ' ')))
+  const grid = el('nav', 'ap-grid')
+  for (const tile of tiles) {
+    const btn = button('ap-tile', tile.name, () => launch(tile.id))
+    btn.dataset.app = tile.id
+    const img = el('img', 'ap-icon')
+    img.alt = ''
+    img.src = tile.icon
+    btn.append(img, el('span', 'ap-name', tile.name))
+    grid.append(btn)
+  }
+  root.replaceChildren(title, grid)
+}
+
+const paths = {
+  prev: 'M4 4h2v16H4zm16 0L8 12l12 8Z',
+  next: 'M18 4h2v16h-2zM4 4l12 8-12 8Z',
+  play: 'M6 3.8a1 1 0 0 1 1.6-.8L21 11.2a1 1 0 0 1 0 1.6L7.6 21A1 1 0 0 1 6 20Z',
+  stop: 'M5 5h14v14H5z',
+}
+function glyph(id                    ) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(svg.namespaceURI, 'path')
+  path.setAttribute('d', paths[id])
+  path.setAttribute('fill', 'currentColor')
+  svg.append(path)
+  return svg
+}
+
+function mountRadio(root             , locale        ) {
+  const fr = locale.startsWith('fr')
+  const labels = fr
+    ? { live: 'En direct', idle: 'À l’arrêt', loading: 'Connexion…', error: 'Indisponible · Réessayer',
+        play: 'Écouter', stop: 'Arrêter', next: 'Station suivante', prev: 'Station précédente', list: 'Stations' }
+    : { live: 'Live', idle: 'Stopped', loading: 'Connecting…', error: 'Unavailable · Retry',
+        play: 'Play', stop: 'Stop', next: 'Next station', prev: 'Previous station', list: 'Stations' }
+
+  const card = el('div', 'ap-card')
+  const status = el('div', 'ap-status')
+  status.setAttribute('role', 'status')
+  const name = el('h2', 'ap-station')
+  const area = el('span', 'ap-area')
+  const meter = el('div', 'ap-meter')
+  meter.setAttribute('aria-hidden', 'true')
+  for (let i = 0; i < 35; i++) {
+    const bar = el('i', '')
+    bar.style.height = Math.round(20 + 75 * Math.abs(Math.sin(i * 7.3) * Math.cos(i * 1.9))) + '%'
+    bar.style.animationDelay = -(i * 0.253) + 's'
+    meter.append(bar)
+  }
+  const controls = el('div', 'ap-controls')
+  const prev = button('ap-skip', labels.prev, () => radio.skip(-1))
+  const next = button('ap-skip', labels.next, () => radio.skip(1))
+  prev.append(glyph('prev')); next.append(glyph('next'))
+  const toggle = button('ap-toggle', labels.play, radio.toggle)
+  controls.append(prev, toggle, next)
+  const row = el('div', 'ap-level')
+  const decrease = button('ap-level-step', 'Volume −', () => radio.setVolume(radio.volume() - 0.05))
+  const increase = button('ap-level-step', 'Volume +', () => radio.setVolume(radio.volume() + 0.05))
+  decrease.textContent = '−'; increase.textContent = '+'
+  const slider = el('input', 'ap-volume')
+  slider.type = 'range'; slider.min = '0'; slider.max = '100'; slider.step = '1'
+  slider.setAttribute('aria-label', 'Volume')
+  slider.dataset.ownDrag = ''
+  slider.oninput = () => radio.setVolume(Number(slider.value) / 100)
+  const amount = el('span', 'ap-percent')
+  row.append(decrease, slider, increase, amount)
+  card.append(status, meter, name, area, controls, row)
+  const list = el('div', 'ap-stations')
+  list.append(el('h2', 'ap-list-title', labels.list))
+  const buttons = stations.map((s, index) => {
+    const btn = button('ap-preset', s.name, () => radio.tune(index))
+    btn.append(el('span', 'ap-number', String(index + 1).padStart(2, '0')), el('span', 'ap-preset-name', s.name))
+    list.append(btn)
+    return btn
+  })
+  root.replaceChildren(card, list)
+  let current = -1
+  function render() {
+    const state = radio.get()
+    const station = stations[state.index]
+    root.dataset.status = state.status
+    status.textContent = state.status === 'playing' ? labels.live : labels[state.status]
+    name.textContent = station.name
+    area.textContent = [station.area, radio.output()].filter(Boolean).join(' · ')
+    const on = radio.playingHere()
+    toggle.setAttribute('aria-label', on ? labels.stop : labels.play)
+    toggle.replaceChildren(glyph(on ? 'stop' : 'play'))
+    slider.value = String(Math.round(state.volume * 100))
+    amount.textContent = slider.value + '%'
+    if (current !== state.index) {
+      current = state.index
+      buttons[current].scrollIntoView?.({ block: 'nearest' })
+    }
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === state.index)))
+  }
+  render()
+  return radio.subscribe(render)
+}
+
+// AtlasPlay · 2026-12-29. Match complete brand tokens so that e.g. "man" never matches "Freightman".
+                                                  
+                                              
+
+const SCANIA            = {
+  id: 'atlas-scania', name: 'Scania • N1',
+  variants: { light: '/wallpapers/scania.png', dark: '/wallpapers/scania.dark.png' },
+}
+
+// Choose only the artwork in use. Never preload a garage full of screen bitmaps.
+const models = [
+  'daf.2021',
+  'daf.xd',
+  'daf.xf',
+  'daf.xf_electric',
+  'daf.xf_euro6',
+  'freightliner.cascadia2019',
+  'freightliner.cascadia2024',
+  'international.9900i',
+  'international.lonestar',
+  'international.lt',
+  'iveco.hiway',
+  'iveco.stralis',
+  'iveco.sway',
+  'kenworth.t680',
+  'kenworth.t680_2022',
+  'kenworth.w900',
+  'mack.anthem',
+  'mack.pinnacle',
+  'man.lions_24',
+  'man.tgx',
+  'man.tgx_2020',
+  'man.tgx_euro6',
+  'mercedes.actros',
+  'mercedes.actros2014',
+  'mercedes.travego',
+  'peterbilt.389',
+  'peterbilt.579',
+  'renault.etech_t',
+  'renault.magnum',
+  'renault.premium',
+  'renault.t',
+  'scania.r',
+  'scania.r_2016',
+  'scania.s_2024e',
+  'scania.streamline',
+  'scania.touring_23',
+  'volvo.9700_23',
+  'volvo.fh16',
+  'volvo.fh16_2012',
+  'volvo.fh_2021',
+  'volvo.fh_2024',
+  'volvo.vnl',
+  'volvo.vnl2018',
+  'volvo.vnl2025',
+  'volvo.vnr_e',
+  'westernstar.49x',
+  'westernstar.5700xe',
+  'westernstar.57x',
+]
+const defaults                         = {
+  scania: 'scania.s_2016', volvo: 'volvo.fh_2024', daf: 'daf.2021', man: 'man.tgx_2020',
+  iveco: 'iveco.sway', renault: 'renault.t', mercedes: 'mercedes.actros2014', peterbilt: 'peterbilt.579',
+  kenworth: 'kenworth.t680_2022', international: 'international.lt', freightliner: 'freightliner.cascadia2024',
+  westernstar: 'westernstar.57x', mack: 'mack.anthem',
+}
+const normalize = (value = '') => value.toLowerCase().replace(/[^a-z0-9]/g, '')
+const aliases = new Map(Object.entries({
+  volvofh2012: 'volvo.fh16_2012', volvofhaero: 'volvo.fh_2024', volvofh2024: 'volvo.fh_2024',
+  dafxg: 'daf.2021', dafxgplus: 'daf.2021', dafnewxf: 'daf.2021', dafxf105: 'daf.xf',
+  scania5s: 'scania.s_2016', scaniarng: 'scania.r_2016', mancoach: 'man.lions_24',
+  mercedesactrosmp5: 'mercedes.actros2014', mercedesactrosmp4: 'mercedes.actros2014', t16shd: 'mercedes.travego',
+  freightlinercascadia: 'freightliner.cascadia2019', westernstar5700: 'westernstar.5700xe',
+  renaulttruckst: 'renault.t', volvofh5: 'volvo.fh_2021', volvofh6: 'volvo.fh_2024',
+}))
+for (const model of [...models,'scania.s_2016']) aliases.set(normalize(model),model)
+
+function brandKey(truck                  )         {
+  if (!truck) return ''
+  const words = [truck.brandId, truck.brand, truck.id].join(' ').toLowerCase().split(/[^a-z0-9]+/)
+  if (words.includes('western') && words.includes('star')) return 'westernstar'
+  if (words.includes('t16shd') || words.includes('mercedesbenz')) return 'mercedes'
+  return Object.keys(defaults).find((make) => words.includes(make)) ?? normalize(truck.brandId || truck.brand)
+}
+
+function matchedWallpaper(truck                  , choices             )                   {
+  if (!truck) return null
+  const brand = brandKey(truck)
+  const id = normalize((truck.id ?? '').replace(/^vehicle[._-]/i,''))
+  const name = normalize(truck.name)
+  const named = name.startsWith(brand) ? name : brand + name
+  const model = aliases.get(id) ?? aliases.get(brand + id) ?? aliases.get(named)
+  const custom = choices.filter(w => w.id.startsWith('custom:'))
+  for (const key of [id, named, normalize(model), name, brand]) {
+    const item = key && custom.find(w => normalize(w.name.replace(/\.(png|webp|jpe?g|bmp|svg)$/i,'')) === key)
+    if (item) return item
+  }
+  const file = model ?? (Object.hasOwn(defaults, brand) ? defaults[brand] : null)
+  if (!file) return null
+  if (file === 'scania.s_2016') return SCANIA
+  const src = '/wallpapers/trucks/' + file + '.webp'
+  return { id: 'atlas-' + file, name: truck.name || file, variants: {light: src, dark: src} }
+}
+
+// AtlasPlay · web apps use real top-level pages in AtlasPlay's WebView2 browser.
+const sites = {
+  youtubeWeb: 'https://www.youtube.com/',
+  netflix: 'https://www.netflix.com/',
+  deezer: 'https://www.deezer.com/',
+}
+                                        
+
+function matchesSite(service         , url        ) {
+  try {
+    const { protocol, hostname, port, username, password } = new URL(url)
+    if (port || username || password) return false
+    const domain = new URL(sites[service]).hostname.replace(/^www\./, '')
+    return protocol === 'https:' && (hostname === domain || hostname === 'www.' + domain)
+  } catch {
+    return false
+  }
+}
+
+                                         
+
+/** `auto` follows the truck like a car's light sensor does; `dark`/`light` are fixed. */
+                                                
+
+/** Game-clock window (minutes since midnight) in which `auto` is dark. */
+const NIGHT_STARTS = 20 * 60
+const NIGHT_ENDS = 6 * 60 + 30
+
+                                       
+                                                                                                    
+                         
+                  
+ 
+
+function isNight(gameTime        )          {
+  const minuteOfDay = ((gameTime % 1440) + 1440) % 1440
+  return minuteOfDay >= NIGHT_STARTS || minuteOfDay < NIGHT_ENDS
+}
+
+/** What `auto` responds to: daylight (light), or night, headlights or no game (dark). */
+                                                                        
+
+function autoReason(conditions                      )             {
+  if (conditions.gameTime === null) return 'no-game'
+  if (isNight(conditions.gameTime)) return 'night'
+  return conditions.lowBeam ? 'headlights' : 'daylight'
+}
+
+/**
+ * The appearance the UI should use. `auto` is dark at night or whenever the headlights are on (dusk,
+ * rain, tunnels), the way cars switch CarPlay with their light sensor. Without a game it stays dark: the
+ * screen sits in a cab.
+ */
+function resolveAppearance(mode                , conditions                      )             {
+  if (mode !== 'auto') return mode
+  return autoReason(conditions) === 'daylight' ? 'light' : 'dark'
+}
+
+/**
+ * App icons by role. The UI only ever asks for a role (and a look, light or dark), so replacing the icon set
+ * means changing this file.
+ *
+ * AtlasPlay's own icons (public/icons/westplay), each in a light and a dark look: drawn in the logo's style, and
+ * for the music services their companies' own marks, from their official files (on their own background in the
+ * light look, on AtlasPlay's dark card in the dark look).
+ */
+                         
+          
+           
+           
+            
+                
+             
+             
+              
+              
+           
+              
+              
+             
+             
+                  
+            
+            
+
+/** Each role's files' name. */
+const FILES                              = {
+  maps: 'maps',
+  music: 'music',
+  radio: 'radio',
+  deezer: 'deezer',
+  youtubeWeb: 'youtube',
+  netflix: 'netflix',
+  spotify: 'spotify',
+  podcasts: 'podcasts',
+  messages: 'messages',
+  phone: 'phone',
+  calendar: 'calendar',
+  settings: 'settings',
+  weather: 'weather',
+  youtube: 'youtube',
+  youtubeMusic: 'youtube-music',
+  player: 'player',
+  safari: 'safari',
+}
+
+/** AtlasPlay's own icon for `role`, for a light or a dark screen. */
+function appIcon(role             , look                   = 'light')         {
+  return `/icons/westplay/${FILES[role]}.${look}.svg`
+}
+
+const files = {"/icons/westplay/radio.light.svg":"./ui/public/icons/westplay/radio.light.svg","/icons/westplay/maps.light.svg":"./ui/public/icons/westplay/maps.light.svg","/icons/westplay/safari.light.svg":"./ui/public/icons/westplay/safari.light.svg","/icons/westplay/youtube.light.svg":"./ui/public/icons/westplay/youtube.light.svg","/icons/westplay/spotify.light.svg":"./ui/public/icons/westplay/spotify.light.svg","/icons/westplay/deezer.light.svg":"./ui/public/icons/westplay/deezer.light.svg","/icons/westplay/netflix.light.svg":"./ui/public/icons/westplay/netflix.light.svg","/icons/westplay/settings.light.svg":"./ui/public/icons/westplay/settings.light.svg","/icons/westplay/youtube-music.light.svg":"./ui/public/icons/westplay/youtube-music.light.svg","/icons/westplay/weather.light.svg":"./ui/public/icons/westplay/weather.light.svg","/wallpapers/scania.png":"./ui/public/wallpapers/scania.png","/wallpapers/silk.jpg":"./ui/public/wallpapers/silk.jpg","/icons/westplay/radio.dark.svg":"./ui/public/icons/westplay/radio.dark.svg","/icons/westplay/maps.dark.svg":"./ui/public/icons/westplay/maps.dark.svg","/icons/westplay/safari.dark.svg":"./ui/public/icons/westplay/safari.dark.svg","/icons/westplay/youtube.dark.svg":"./ui/public/icons/westplay/youtube.dark.svg","/icons/westplay/spotify.dark.svg":"./ui/public/icons/westplay/spotify.dark.svg","/icons/westplay/deezer.dark.svg":"./ui/public/icons/westplay/deezer.dark.svg","/icons/westplay/netflix.dark.svg":"./ui/public/icons/westplay/netflix.dark.svg","/icons/westplay/settings.dark.svg":"./ui/public/icons/westplay/settings.dark.svg","/icons/westplay/youtube-music.dark.svg":"./ui/public/icons/westplay/youtube-music.dark.svg","/icons/westplay/weather.dark.svg":"./ui/public/icons/westplay/weather.dark.svg","/wallpapers/scania.dark.png":"./ui/public/wallpapers/scania.dark.png","/wallpapers/silk.dark.jpg":"./ui/public/wallpapers/silk.dark.jpg","/wallpapers/trucks/daf.2021.webp":"./ui/public/wallpapers/trucks/daf.2021.webp","/wallpapers/trucks/daf.xd.webp":"./ui/public/wallpapers/trucks/daf.xd.webp","/wallpapers/trucks/daf.xf.webp":"./ui/public/wallpapers/trucks/daf.xf.webp","/wallpapers/trucks/daf.xf_electric.webp":"./ui/public/wallpapers/trucks/daf.xf_electric.webp","/wallpapers/trucks/daf.xf_euro6.webp":"./ui/public/wallpapers/trucks/daf.xf_euro6.webp","/wallpapers/trucks/freightliner.cascadia2019.webp":"./ui/public/wallpapers/trucks/freightliner.cascadia2019.webp","/wallpapers/trucks/freightliner.cascadia2024.webp":"./ui/public/wallpapers/trucks/freightliner.cascadia2024.webp","/wallpapers/trucks/international.9900i.webp":"./ui/public/wallpapers/trucks/international.9900i.webp","/wallpapers/trucks/international.lonestar.webp":"./ui/public/wallpapers/trucks/international.lonestar.webp","/wallpapers/trucks/international.lt.webp":"./ui/public/wallpapers/trucks/international.lt.webp","/wallpapers/trucks/iveco.hiway.webp":"./ui/public/wallpapers/trucks/iveco.hiway.webp","/wallpapers/trucks/iveco.stralis.webp":"./ui/public/wallpapers/trucks/iveco.stralis.webp","/wallpapers/trucks/iveco.sway.webp":"./ui/public/wallpapers/trucks/iveco.sway.webp","/wallpapers/trucks/kenworth.t680.webp":"./ui/public/wallpapers/trucks/kenworth.t680.webp","/wallpapers/trucks/kenworth.t680_2022.webp":"./ui/public/wallpapers/trucks/kenworth.t680_2022.webp","/wallpapers/trucks/kenworth.w900.webp":"./ui/public/wallpapers/trucks/kenworth.w900.webp","/wallpapers/trucks/mack.anthem.webp":"./ui/public/wallpapers/trucks/mack.anthem.webp","/wallpapers/trucks/mack.pinnacle.webp":"./ui/public/wallpapers/trucks/mack.pinnacle.webp","/wallpapers/trucks/man.lions_24.webp":"./ui/public/wallpapers/trucks/man.lions_24.webp","/wallpapers/trucks/man.tgx.webp":"./ui/public/wallpapers/trucks/man.tgx.webp","/wallpapers/trucks/man.tgx_2020.webp":"./ui/public/wallpapers/trucks/man.tgx_2020.webp","/wallpapers/trucks/man.tgx_euro6.webp":"./ui/public/wallpapers/trucks/man.tgx_euro6.webp","/wallpapers/trucks/mercedes.actros.webp":"./ui/public/wallpapers/trucks/mercedes.actros.webp","/wallpapers/trucks/mercedes.actros2014.webp":"./ui/public/wallpapers/trucks/mercedes.actros2014.webp","/wallpapers/trucks/mercedes.travego.webp":"./ui/public/wallpapers/trucks/mercedes.travego.webp","/wallpapers/trucks/peterbilt.389.webp":"./ui/public/wallpapers/trucks/peterbilt.389.webp","/wallpapers/trucks/peterbilt.579.webp":"./ui/public/wallpapers/trucks/peterbilt.579.webp","/wallpapers/trucks/renault.etech_t.webp":"./ui/public/wallpapers/trucks/renault.etech_t.webp","/wallpapers/trucks/renault.magnum.webp":"./ui/public/wallpapers/trucks/renault.magnum.webp","/wallpapers/trucks/renault.premium.webp":"./ui/public/wallpapers/trucks/renault.premium.webp","/wallpapers/trucks/renault.t.webp":"./ui/public/wallpapers/trucks/renault.t.webp","/wallpapers/trucks/scania.r.webp":"./ui/public/wallpapers/trucks/scania.r.webp","/wallpapers/trucks/scania.r_2016.webp":"./ui/public/wallpapers/trucks/scania.r_2016.webp","/wallpapers/trucks/scania.s_2024e.webp":"./ui/public/wallpapers/trucks/scania.s_2024e.webp","/wallpapers/trucks/scania.streamline.webp":"./ui/public/wallpapers/trucks/scania.streamline.webp","/wallpapers/trucks/scania.touring_23.webp":"./ui/public/wallpapers/trucks/scania.touring_23.webp","/wallpapers/trucks/volvo.9700_23.webp":"./ui/public/wallpapers/trucks/volvo.9700_23.webp","/wallpapers/trucks/volvo.fh16.webp":"./ui/public/wallpapers/trucks/volvo.fh16.webp","/wallpapers/trucks/volvo.fh16_2012.webp":"./ui/public/wallpapers/trucks/volvo.fh16_2012.webp","/wallpapers/trucks/volvo.fh_2021.webp":"./ui/public/wallpapers/trucks/volvo.fh_2021.webp","/wallpapers/trucks/volvo.fh_2024.webp":"./ui/public/wallpapers/trucks/volvo.fh_2024.webp","/wallpapers/trucks/volvo.vnl.webp":"./ui/public/wallpapers/trucks/volvo.vnl.webp","/wallpapers/trucks/volvo.vnl2018.webp":"./ui/public/wallpapers/trucks/volvo.vnl2018.webp","/wallpapers/trucks/volvo.vnl2025.webp":"./ui/public/wallpapers/trucks/volvo.vnl2025.webp","/wallpapers/trucks/volvo.vnr_e.webp":"./ui/public/wallpapers/trucks/volvo.vnr_e.webp","/wallpapers/trucks/westernstar.49x.webp":"./ui/public/wallpapers/trucks/westernstar.49x.webp","/wallpapers/trucks/westernstar.5700xe.webp":"./ui/public/wallpapers/trucks/westernstar.5700xe.webp","/wallpapers/trucks/westernstar.57x.webp":"./ui/public/wallpapers/trucks/westernstar.57x.webp","/icons/atlas.svg":"./ui/public/icons/atlas.svg","/icons/atlas-grid.svg":"./ui/public/icons/atlas-grid.svg"}
+const $ = (s) => document.getElementById(s)
+const trucks = {
+  scania: {brandId:'scania',brand:'Scania',name:'S',id:'vehicle.scania.s_2016'},
+  volvo: {brandId:'volvo',brand:'Volvo',name:'FH',id:'vehicle.volvo.fh'},
+  daf: {brandId:'daf',brand:'DAF',name:'XG+',id:'vehicle.daf.2021'},
+}
+const label = { safari:'Safari', netflix:'Netflix', youtubeWeb:'YouTube', spotify:'Spotify', radio:'Radio', deezer:'Deezer', maps:'Maps', all:'All apps', settings:'Settings' }
+const cab=$('cab'), panel=$('panel')
+let mode='dark', page='home', unmount
+try {if(localStorage.getItem('atlas.preview.mode')==='light')mode='light'}catch{}
+const updateClock=()=>{$('clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+updateClock(); setInterval(updateClock,15000)
+new ResizeObserver(()=>{cab.style.transform='scale('+($('device').clientWidth/1280)+')'}).observe($('device'))
+function openPage(id) {
+  const url = ({ ...sites, safari:'https://www.google.com/', spotify:'https://open.spotify.com/', music:'https://music.youtube.com/' })[id]
+  if (url) { radio.pauseHere(); window.open(url,'_blank','noopener,noreferrer'); return }
+  page=id
+  redraw()
+}
+function makePreviewSection(title,description,actions){
+  const main=el('section','app-panel hint-panel')
+  main.append(el('h2','',title),el('span','',description))
+  const actionsRow=el('div','group')
+  actions.forEach(([label,callback])=>{const b=button('',label,callback);b.textContent=label;actionsRow.append(b)})
+  main.append(actionsRow)
+  return main
+}
+function redraw(){
+  unmount?.(); unmount=undefined
+  const truck=trucks[$('truck').value]
+  const current=resolveAppearance(mode,{gameTime:720,lowBeam:false})
+  const switchTo=current==='dark'?'light':'dark'
+  cab.className='shell appearance-'+current
+  $('theme').setAttribute('aria-label','Switch to '+switchTo)
+  $('theme').textContent=switchTo==='light'?'☀ Light':'☾ Dark'
+  const photo=matchedWallpaper(truck,[])?.variants[current] || (current==='dark'?'/wallpapers/silk.dark.jpg':'/wallpapers/silk.jpg')
+  $('photo').src=files[photo]
+  $('photo').dataset.source=photo
+  const icon=(id)=>files[id==='all'?'/icons/atlas-grid.svg':appIcon(id,current)]
+  $('recent').replaceChildren()
+  for (const id of ['maps','radio','settings']) {
+    const b=button('',label[id],()=>openPage(id)), img=el('img','')
+    img.src=icon(id); img.alt=''; b.append(img); $('recent').append(b)
+  }
+  const homeLogo=el('img','')
+  homeLogo.alt='';homeLogo.src=files['/icons/atlas-grid.svg'];$('home').replaceChildren(homeLogo)
+  const content=el('section',page==='home'?'screen home ap-home':'screen app-window')
+  panel.replaceChildren(content)
+  const back=['Home',()=>openPage('home')]
+  if(page==='home') makeHome(content,truck,quickApps.map(id=>({id,name:label[id],icon:icon(id)})),openPage)
+  else if(page==='radio'){
+    const r=el('section','app-panel ap-radio'); content.append(r); unmount=mountRadio(r,navigator.language)
+  }else if(page==='maps'){
+    content.append(makePreviewSection('Maps','The in-cab map needs a game installation and a route from ETS2 or ATS.',[back]))
+  }else if(page==='settings'){
+    content.append(makePreviewSection('Appearance','Choose a theme. To test wallpaper matching, use the truck selector above. The Windows app also includes the truck and Spotify settings.',[['Light',()=>changeMode('light')],['Dark',()=>changeMode('dark')],back]))
+  }else{
+    content.append(makePreviewSection('Preview apps','The full app grid and game controls are in the Windows build.',[...['youtubeWeb','spotify','deezer','netflix','radio','maps','settings','music'].map(id=>[label[id] || 'YouTube Music',()=>openPage(id)]),back]))
+  }
+}
+function changeMode(next){
+  mode=next
+  try {localStorage.setItem('atlas.preview.mode',mode)}catch{}
+  redraw()
+}
+$('theme').onclick=()=>changeMode(mode==='light'?'dark':'light')
+$('home').onclick=$('reset').onclick=()=>openPage('home')
+$('truck').onchange=()=>openPage('home')
+redraw()
+</script>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<!-- AtlasPlay 2026-12-29. Based on WestPlay 2.4.1 © WestPlay. GPL-3.0-or-later. See accompanying source archive. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AtlasPlay • Cab preview</title>
+<style>
+/*STYLES*/
+html,body {color:#ecf2ff;background:#0a1019;font-family:'Segoe UI',Arial,sans-serif;overflow:auto}
+body {display:flex;align-items:center;justify-content:safe center;flex-direction:column;gap:18px; min-height:100dvh;height:auto;padding:24px 0}
+header, footer, #device { width:min(94vw, 1290px, calc((100dvh - 176px)*1.63));min-width:min(94vw,540px)}
+header,footer {display:flex;flex-wrap:wrap; align-items:center;justify-content:space-between;gap:12px}
+header strong {font-size:22px;letter-spacing:-.8px} header small {font-weight:450;letter-spacing:0;color:#b0bed0;font-size:14px;margin-left:8px}
+header label {display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#b0bed0}
+header select, footer button {font:inherit;font-size:14px;background:#192639;color:#edf4ff;border:1px solid #39465a;padding:9px 13px;border-radius:12px;cursor:pointer}
+footer {font-size:14px;color:#acbacd;line-height:1.5}
+footer span {max-width:69ch}
+#device {flex-shrink:0;position:relative;aspect-ratio:1280/784; box-shadow:0 16px 55px #0008;border-radius:6% / 10%;overflow:hidden;background:black}
+#cab {transform-origin:0 0;position:absolute;top:0;left:0;width:1280px;height:784px;font-family:'Segoe UI',Arial,sans-serif}
+#cab .sidebar {background:#101e32aa;border:1px solid #ffffff4d;backdrop-filter:blur(30px)}
+#cab.appearance-light .sidebar {background:#f4f9ffbf}
+#cab .sidebar-actions {display:flex;gap:10px;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 24px}
+#cab .preview-home {font-size:45px;line-height:1.1;width:84px;height:64px;display:grid;place-items:center}
+#cab .preview-home img {width:60px;border-radius:17px}
+#cab .ap-switch {font-size:20px}
+#cab .hint-panel {padding:7%;text-align:left;display:flex; flex-direction:column;justify-content:center;align-items:start;
+  gap:18px;font-size:31px;line-height:1.35;background:var(--app-background);border-radius:44px}
+#cab .hint-panel h2 {margin:0}
+#cab .hint-panel button {padding:17px 25px;background:var(--chip);border-radius:24px}
+#cab .hint-panel .group {display:flex;gap:15px;flex-wrap:wrap}
+#cab .app-window {border-radius:0}
+#cab .ap-home {isolation:isolate}
+#cab .ap-tile:hover img {transform:scale(1.06)}
+#cab .ap-switch:hover,#cab .ap-preset:hover {background:#88a4c44a}
+@media(max-width:700px){body{padding:14px 0}header small{display:block;margin:3px 0}footer{font-size:13px}header label{font-size:0}}
+</style>
+<header>
+  <strong>AtlasPlay <small>Cab preview</small></strong>
+  <label>Simulated truck
+    <select aria-label="Simulated truck" id="truck">
+      <option value="scania">Scania S</option>
+      <option value="volvo">Volvo FH</option>
+      <option value="daf">DAF XG+</option>
+    </select>
+  </label>
+</header>
+<div id="device">
+  <main id="cab" class="shell">
+    <div class="carplay">
+      <div class="wallpaper-stack"><img class="wallpaper" alt="" id="photo"></div>
+      <div class="carplay-content">
+        <aside class="sidebar">
+          <div class="status"><div class="time" id="clock"></div><button id="theme" type="button" class="ap-switch"></button></div>
+          <nav class="recent" id="recent"></nav>
+          <div class="sidebar-actions"><button type="button" id="home" class="preview-home" aria-label="Home"></button></div>
+        </aside>
+        <div class="screen-slot" id="panel"></div>
+        <div class="screen-corners"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<footer><span>Try the sun or moon, switch trucks, or tune the radio. Web players open in browser tabs here. The Windows build uses the truck screen.</span>
+<button type="button" id="reset">Back to Home</button></footer>
+<script>
+'use strict'
+/*SOURCES*/
+const files = /*MEDIA*/
+const $ = (s) => document.getElementById(s)
+const trucks = {
+  scania: {brandId:'scania',brand:'Scania',name:'S',id:'vehicle.scania.s_2016'},
+  volvo: {brandId:'volvo',brand:'Volvo',name:'FH',id:'vehicle.volvo.fh'},
+  daf: {brandId:'daf',brand:'DAF',name:'XG+',id:'vehicle.daf.2021'},
+}
+const label = { safari:'Safari', netflix:'Netflix', youtubeWeb:'YouTube', spotify:'Spotify', radio:'Radio', deezer:'Deezer', maps:'Maps', all:'All apps', settings:'Settings' }
+const cab=$('cab'), panel=$('panel')
+let mode='dark', page='home', unmount
+try {if(localStorage.getItem('atlas.preview.mode')==='light')mode='light'}catch{}
+const updateClock=()=>{$('clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+updateClock(); setInterval(updateClock,15000)
+new ResizeObserver(()=>{cab.style.transform='scale('+($('device').clientWidth/1280)+')'}).observe($('device'))
+function openPage(id) {
+  const url = ({ ...sites, safari:'https://www.google.com/', spotify:'https://open.spotify.com/', music:'https://music.youtube.com/' })[id]
+  if (url) { radio.pauseHere(); window.open(url,'_blank','noopener,noreferrer'); return }
+  page=id
+  redraw()
+}
+function makePreviewSection(title,description,actions){
+  const main=el('section','app-panel hint-panel')
+  main.append(el('h2','',title),el('span','',description))
+  const actionsRow=el('div','group')
+  actions.forEach(([label,callback])=>{const b=button('',label,callback);b.textContent=label;actionsRow.append(b)})
+  main.append(actionsRow)
+  return main
+}
+function redraw(){
+  unmount?.(); unmount=undefined
+  const truck=trucks[$('truck').value]
+  const current=resolveAppearance(mode,{gameTime:720,lowBeam:false})
+  const switchTo=current==='dark'?'light':'dark'
+  cab.className='shell appearance-'+current
+  $('theme').setAttribute('aria-label','Switch to '+switchTo)
+  $('theme').textContent=switchTo==='light'?'☀ Light':'☾ Dark'
+  const photo=matchedWallpaper(truck,[])?.variants[current] || (current==='dark'?'/wallpapers/silk.dark.jpg':'/wallpapers/silk.jpg')
+  $('photo').src=files[photo]
+  $('photo').dataset.source=photo
+  const icon=(id)=>files[id==='all'?'/icons/atlas-grid.svg':appIcon(id,current)]
+  $('recent').replaceChildren()
+  for (const id of ['maps','radio','settings']) {
+    const b=button('',label[id],()=>openPage(id)), img=el('img','')
+    img.src=icon(id); img.alt=''; b.append(img); $('recent').append(b)
+  }
+  const homeLogo=el('img','')
+  homeLogo.alt='';homeLogo.src=files['/icons/atlas-grid.svg'];$('home').replaceChildren(homeLogo)
+  const content=el('section',page==='home'?'screen home ap-home':'screen app-window')
+  panel.replaceChildren(content)
+  const back=['Home',()=>openPage('home')]
+  if(page==='home') makeHome(content,truck,quickApps.map(id=>({id,name:label[id],icon:icon(id)})),openPage)
+  else if(page==='radio'){
+    const r=el('section','app-panel ap-radio'); content.append(r); unmount=mountRadio(r,navigator.language)
+  }else if(page==='maps'){
+    content.append(makePreviewSection('Maps','The in-cab map needs a game installation and a route from ETS2 or ATS.',[back]))
+  }else if(page==='settings'){
+    content.append(makePreviewSection('Appearance','Choose a theme. To test wallpaper matching, use the truck selector above. The Windows app also includes the truck and Spotify settings.',[['Light',()=>changeMode('light')],['Dark',()=>changeMode('dark')],back]))
+  }else{
+    content.append(makePreviewSection('Preview apps','The full app grid and game controls are in the Windows build.',[...['youtubeWeb','spotify','deezer','netflix','radio','maps','settings','music'].map(id=>[label[id] || 'YouTube Music',()=>openPage(id)]),back]))
+  }
+}
+function changeMode(next){
+  mode=next
+  try {localStorage.setItem('atlas.preview.mode',mode)}catch{}
+  redraw()
+}
+$('theme').onclick=()=>changeMode(mode==='light'?'dark':'light')
+$('home').onclick=$('reset').onclick=()=>openPage('home')
+$('truck').onchange=()=>openPage('home')
+redraw()
+</script>
+</html>
