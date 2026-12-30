@@ -229,18 +229,18 @@ impl Launcher {
                 (done.clamp(0.0,1.0)*100.0).floor() as i32, (flags&SETTINGS)|BUILDING,Minimize);
         }
         if outdated {
-            return page("Refresh your game files","Your game is already configured. Apply the updated dashboard to refresh the in-game name and icon.",
+            return page("Refresh your game files","Update the dashboard plugin to enable MAN TGX and other compatible in-dash GPS screens.",
                 "Game integration update","Close the game before continuing. AtlasPlay keeps compatible saved maps.","Check game files",-1,flags,Check);
         }
         let title="Your dashboard";
         let intro="Keep AtlasPlay running while you drive. You can minimize this window and return at any time.";
         if let Some(error)=live.error.as_ref() {return page(title,intro,"Truck display unavailable",error,"Minimize AtlasPlay",-1,flags|WARN,Minimize);}
         if live.game_connected {
-            let detail=if live.truck_supported==Some(false) {"This truck has no supported dashboard screen."}else{"Switch on the ignition to use AtlasPlay in the cab."};
+            let detail=if live.truck_supported==Some(false) {"No compatible screen detected. Fit an interior with a working GPS or use the AtlasPlay tablet."}else{"Switch on the ignition to use AtlasPlay in the cab."};
             return page(title,intro,"Game connected",detail,"Minimize AtlasPlay",100,flags|GOOD,Minimize);
         }
         match map {
-            MapStatus::Ready=>page("Ready to drive",intro,"Map ready","Start the game, enter a supported truck and turn on the ignition.","Minimize AtlasPlay",100,flags|GOOD,Minimize),
+            MapStatus::Ready=>page("Ready to drive",intro,"Map ready","Choose a cab with a built-in GPS or the AtlasPlay tablet, then turn on the ignition.","Minimize AtlasPlay",100,flags|GOOD,Minimize),
             MapStatus::Failed{error}=>page(title,intro,"Map preparation failed",error,"Retry map",-1,flags|WARN,RetryMap),
             MapStatus::WaitingForMemory{..}=>page(title,intro,"Waiting for memory","Close unused apps. Map preparation will resume automatically.","Minimize AtlasPlay",-1,flags,Minimize),
             MapStatus::WaitingForGame{..}=>page(title,intro,"Waiting for game to close","Exit the game to allow AtlasPlay to build your map.","Minimize AtlasPlay",-1,flags,Minimize),

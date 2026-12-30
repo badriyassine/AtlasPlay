@@ -1781,7 +1781,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 last_truck = Some(truck);
                 // A bus's Gps part: its glass is the truck's (the layout the same).
                 if let Some(layout) = last_layout {
-                    place_page(layout, last_truck.as_ref(), &mut page_place, &stage, &webview, &mut pointer);
+                    place_page(layout, plugin.game.load(Ordering::Relaxed), last_truck.as_ref(), &mut page_place, &stage, &webview, &mut pointer);
                 }
                 coach_sets = speakers::coach(truck.id.as_str(), truck.axles).map(|coach| {
                     let sets = (coach.driver_speakers(truck.head), coach.passenger_speakers(truck.head));
@@ -1816,7 +1816,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 last_layout = Some(layout);
                 // The page in the shape the game shows it in on this screen (none drawn yet: as it was), before
                 // the page hears of the screen and lays itself out for it.
-                place_page(layout, last_truck.as_ref(), &mut page_place, &stage, &webview, &mut pointer);
+                place_page(layout, plugin.game.load(Ordering::Relaxed), last_truck.as_ref(), &mut page_place, &stage, &webview, &mut pointer);
                 let _ = webview.post_json(&screen_message(layout));
             }
         }
@@ -2327,6 +2327,7 @@ fn game_adapter(bridge: &BridgeMapping) -> Option<LUID> {
 /// it is (`placed`): the stage's page, the cab's page laid out at its size, the pointer within it.
 fn place_page(
     layout: u32,
+    game: u32,
     truck: Option<&TruckInfo>,
     placed: &mut westplay_shared::PagePlace,
     stage: &Stage,
@@ -2334,7 +2335,14 @@ fn place_page(
     pointer: &mut Pointer,
 ) {
     let Some(index) = (layout as usize).checked_sub(1) else { return };
-    let place = westplay_shared::page_place(index, truck.map_or("", |truck| truck.id.as_str()));
+    let id = truck.map_or("", |truck| truck.id.as_str());
+    let calibrated = || {
+        if screen_layouts().get(index)?.id != "generic" { return None; }
+        let kind = westplay_setup::game::Kind::of_bridge(game)?;
+        let dir = westplay_setup::places::westplay_documents()?;
+        westplay_setup::game_mod::stock_page(&dir.join(westplay_setup::game_mod::file_name(kind)), id)
+    };
+    let place = calibrated().unwrap_or_else(|| westplay_shared::page_place(index, id));
     if place == *placed {
         return;
     }

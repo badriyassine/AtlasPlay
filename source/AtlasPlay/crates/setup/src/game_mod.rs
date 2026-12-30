@@ -28,6 +28,10 @@ use westplay_shared::{
     ScreenLayout, TABLET, screen_layouts,
 };
 
+mod gps_fit;
+mod truck_gps;
+pub use gps_fit::stock_page;
+
 use crate::cab_mark;
 use crate::game::Kind;
 
@@ -88,7 +92,7 @@ pub struct ShownPart {
     pub bottom: f64,
 }
 
-/// The parts shown, by layout. The stock GPS screen (`ui/gps.sii`, a 256 x 256 square) is WestPlay's only in
+/// The parts shown, by layout. The stock GPS screen (`ui/gps.sii`, a 256 x 256 square) was calibrated on
 /// the Scania S and R's 7" display, which shows the square's full width (0.5%-99.5%) and rows 12.2%-73.5%
 /// from its top: 254 x 157 of it, 1.615:1, as the interior's model maps its screen piece
 /// (`scania_2016/interior/model.pmg`, piece 80, `gps.tobj`: PLAN.md section C). Stretched over the whole
@@ -275,6 +279,9 @@ pub struct Built {
     pub missing: Vec<&'static str>,
     pub not_sharp: Option<String>,
     pub cab_marks: usize,
+    /// Models whose interiors name an installed GPS script or use the default GPS.
+    pub gps_trucks: std::collections::BTreeSet<String>,
+    pub skipped_gps: Vec<String>,
 }
 
 /// Why the mod couldn't be built.
@@ -311,6 +318,12 @@ pub fn build(
         ("description.txt".into(), b"AtlasPlay screens. Requires the AtlasPlay app and plugin.\n".to_vec()),
     ];
     let mut built = Built::default();
+    let mut extra = truck_gps::discover(game, truck_gps::layout_index());
+    let displays = gps_fit::Displays::measure(game, &extra.stock);
+    files.push((gps_fit::FILE.to_owned(), serde_json::to_vec(&displays).map_err(|e| BuildError::Read(e.to_string()))?));
+    files.push((truck_gps::LIST.to_owned(), extra.list()));
+    built.gps_trucks = extra.models;
+    built.skipped_gps = extra.skipped;
     for (index, layout) in screen_layouts().iter().enumerate() {
         let texture = texture_name(layout);
         let rows = ScreenLayout::texture_height(index);
@@ -353,8 +366,15 @@ pub fn build(
             }
             continue;
         }
+        if layout.id == westplay_shared::TRUCK_GPS {
+            if !extra.scripts.is_empty() {
+                files.extend(std::mem::take(&mut extra.scripts));
+                built.patched.push(layout.id);
+            }
+            continue;
+        }
         // Each of its scripts the game has (a layout whose scripts it has none of is missing).
-        let scripts = game_screen_scripts(game, index)?;
+        let scripts = game_screen_scripts(game, index, &displays)?;
         if scripts.is_empty() {
             built.missing.push(layout.id);
         } else {
@@ -403,7 +423,11 @@ pub fn build(
 /// The layout at `index`'s GPS scripts as the mod has them, of a screen the game draws itself (not the tablet, a mod
 /// vehicle's or one of WestPlay's own making): each script the game has, patched; a window screen's, WestPlay's own
 /// window where the game has none. None: the game has none of them (a DLC not installed).
-fn game_screen_scripts(game: &GameFiles, index: usize) -> Result<Vec<(String, Vec<u8>)>, BuildError> {
+fn game_screen_scripts(
+    game: &GameFiles,
+    index: usize,
+    displays: &gps_fit::Displays,
+) -> Result<Vec<(String, Vec<u8>)>, BuildError> {
     let layout = &screen_layouts()[index];
     let (texture, rows) = (texture_name(layout), ScreenLayout::texture_height(index));
     let window = WINDOW_SCREENS.iter().find(|screen| screen.layout == layout.id);
@@ -416,7 +440,12 @@ fn game_screen_scripts(game: &GameFiles, index: usize) -> Result<Vec<(String, Ve
             (None, Some(_)) => own_window(),
             (None, None) => continue,
         };
-        let shown = SHOWN_PARTS.iter().find(|(id, _)| *id == layout.id).map(|(_, part)| part);
+        let stock = displays.area();
+        let shown = if script == STOCK_GPS {
+            Some(&stock)
+        } else {
+            SHOWN_PARTS.iter().find(|(id, _)| *id == layout.id).map(|(_, part)| part)
+        };
         let patched = match window {
             Some(window) => patch_window_script(&text, &texture, &window.shown, rows),
             None => patch_gps_script(&text, &texture, shown, rows),
@@ -430,7 +459,7 @@ fn game_screen_scripts(game: &GameFiles, index: usize) -> Result<Vec<(String, Ve
 /// Whether the layout at `index` is a screen the game draws itself ([`game_screen_scripts`]).
 fn game_screen(index: usize) -> bool {
     let id = screen_layouts()[index].id;
-    id != TABLET && !OWN_SCREENS.iter().any(|own| own.layout == id)
+    !matches!(id, TABLET | westplay_shared::TRUCK_GPS) && !OWN_SCREENS.iter().any(|own| own.layout == id)
 }
 
 /// The coaches' screens files ([`BUS_SCREENS`]) made [`BUS_SIZE`], of those whose script's layout is among `patched`
@@ -460,10 +489,14 @@ pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
     let Ok(archive) = Archive::open(built) else { return false };
     let ours = GameFiles::new(vec![Mount::Archive(archive)]);
     let same = |path: &str, bytes: Option<&Vec<u8>>| ours.read(path).ok().flatten().as_ref() == bytes;
+    let Some(displays) = ours.read(gps_fit::FILE).ok().flatten().and_then(|bytes| gps_fit::Displays::from_data(&bytes))
+    else {
+        return false;
+    };
     let mut patched = Vec::new();
     for index in (0..screen_layouts().len()).filter(|&index| game_screen(index)) {
         let layout = &screen_layouts()[index];
-        let Ok(files) = game_screen_scripts(game, index) else { return false };
+        let Ok(files) = game_screen_scripts(game, index, &displays) else { return false };
         let made = |script: &str| files.iter().find(|(path, _)| path == script).map(|(_, bytes)| bytes);
         if !layout.gps_scripts.iter().all(|&script| same(script, made(script))) {
             return false;
@@ -471,6 +504,12 @@ pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
         if !files.is_empty() {
             patched.push(layout.id);
         }
+    }
+    // Compare the inventory too, so a removed DLC cannot leave an obsolete GPS override behind.
+    let extra = truck_gps::discover(game, truck_gps::layout_index());
+    if !same(truck_gps::LIST, Some(&extra.list())) || !extra.scripts.iter().all(|(path, bytes)| same(path, Some(bytes)))
+    {
+        return false;
     }
     let (sized, _) = bus_screens_files(game, &patched);
     BUS_SCREENS.iter().all(|&(path, _)| same(path, sized.iter().find(|(at, _)| at == path).map(|(_, bytes)| bytes)))
@@ -611,8 +650,12 @@ pub fn patch_gps_script(text: &str, texture: &str, shown: Option<&ShownPart>, ro
         field(&lines, group, "my_children").unwrap_or("0").parse().map_err(|_| "my_children isn't a count")?;
     let coord = |name| field(&lines, group, name).ok_or_else(|| format!("the group has no {name}"));
     let number = |text: &str| text.parse::<f64>().map_err(|_| format!("the group's coordinate {text}"));
-    let (l, r, t, b) =
-        (number(coord("coords_l")?)?, number(coord("coords_r")?)?, number(coord("coords_t")?)?, number(coord("coords_b")?)?);
+    let (l, r, t, b) = (
+        number(coord("coords_l")?)?,
+        number(coord("coords_r")?)?,
+        number(coord("coords_t")?)?,
+        number(coord("coords_b")?)?,
+    );
     let whole = ShownPart { left: 0.0, right: 1.0, top: 0.0, bottom: 1.0 };
     let part = shown.unwrap_or(&whole);
     // Its coordinates go up the screen: the top is the larger. The frame's rows on the part, the texture's
@@ -1209,7 +1252,10 @@ mod tests {
     fn marks_each_display_of_a_dashboard_that_has_them() {
         let script = "SiiNunit\n{\nui::window : _nameless.wnd {\n my_children: 2\n my_children[0]: _nameless.d1\n my_children[1]: _nameless.small\n coords_l: 0\n coords_r: 1440\n coords_t: 540\n coords_b: 0\n my_parent: null\n}\n\nui::group : _nameless.d1 {\n my_children: 0\n coords_l: 0\n coords_r: 1440\n coords_t: 540\n coords_b: 0\n my_parent: _nameless.wnd\n}\n\nui::group : _nameless.small {\n my_children: 0\n coords_l: 0\n coords_r: 100\n coords_t: 540\n coords_b: 0\n my_parent: _nameless.wnd\n}\n\n}\n";
         let patched = patch_dashboard_script(script, "cab_mark").unwrap();
-        assert!(patched.contains("ui::group : _nameless.d1 {\n my_children: 1\n my_children[0]: _nameless.westplay.cab0\n"), "{patched}");
+        assert!(
+            patched.contains("ui::group : _nameless.d1 {\n my_children: 1\n my_children[0]: _nameless.westplay.cab0\n"),
+            "{patched}"
+        );
         assert!(patched.contains("my_parent: _nameless.d1\n"), "{patched}");
         // Not in a group that covers only part of the window.
         assert!(!patched.contains("my_parent: _nameless.small\n}\n\nui::text"), "{patched}");
@@ -1292,6 +1338,87 @@ mod tests {
             write(&format!("{dir}/cab_{truck}_high_smartdash_dark.sii"), &interior("a_sd_drk"));
         }
         root
+    }
+
+    #[test]
+    fn stock_and_dedicated_truck_gps_use_the_interior_not_a_brand_allowlist() {
+        use crate::trucks::{Fit, fit};
+        use westplay_shared::{TRUCK_GPS, screen_supported};
+
+        let root = std::env::temp_dir().join(format!("atlas-truck-gps-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let interior = |truck: &str, name: &str, content: &str| {
+            let dir = format!("def/vehicle/truck/{truck}");
+            write(&format!("{dir}/data.sii"), "SiiNunit\n{\n}\n");
+            write(
+                &format!("{dir}/interior/{name}.sii"),
+                &format!("SiiNunit\n{{\naccessory_interior_data : {name}.test.interior\n{{\n{content}\n}}\n}}\n"),
+            );
+        };
+        write(STOCK_GPS, SCRIPT);
+        interior("man.tgx", "classic", "dashboard_path: \"/ui/dashboard/tgx.sii\"");
+        interior("man.tgx_euro6", "exclusive", "gps_path: \"/ui/gps.sii\"");
+        write("def/vehicle/truck/man.tgx_2020/accessory/toyhang/slot.sii", "");
+        interior("man.tgx_2020", "standard", "@include \"computers.sui\"");
+        interior("man.tgx_2020", "standard_uk", "@include \"computers_uk.sui\"");
+        // Synthetic names stand in for paths from installed definitions, including shared UK/metric scripts.
+        let panel = "ui/dashboard/example_nav.sii";
+        for variant in ["computers", "computers_uk"] {
+            write(
+                &format!("def/vehicle/truck/man.tgx_2020/interior/{variant}.sui"),
+                &format!("gps_path: \"/{panel}\"\n"),
+            );
+        }
+        write(panel, CAMERA_SCRIPT);
+        interior("mack.anthem", "premium", &format!("gps_path: \"/{panel}\""));
+        interior("invalid.cab", "one", "gps_path: \"/ui/dashboard/tgx.sii\"");
+        interior("invalid.cab", "two", "gps_path: \"/ui/dashboard/broken.sii\"");
+        interior("invalid.cab", "three", "gps_path: \"/ui/../secret.sii\"");
+        interior("invalid.cab", "four", "gps_path: \"/ui/dashboard/gps.dlc_toys.sii\"");
+        write("ui/dashboard/tgx.sii", SCRIPT);
+        write("ui/dashboard/broken.sii", &SCRIPT.replace("my_children: 2", "my_children: 22"));
+        write("secret.sii", SCRIPT);
+        let game = GameFiles::new(vec![Mount::Folder(root.clone())]);
+        let (bytes, built) = build(&game, &[], &cab_mark::Marks::default()).unwrap();
+        assert!(built.patched.contains(&"generic") && built.patched.contains(&TRUCK_GPS));
+        assert_eq!(built.skipped_gps, ["ui/dashboard/broken.sii"]);
+        assert!(!built.gps_trucks.contains("invalid.cab"));
+        for (kind, truck, model, layout) in [
+            (Kind::Ets2, "man-tgx", "man.tgx", 0),
+            (Kind::Ets2, "man-tgx-euro6", "man.tgx_euro6", 0),
+            (Kind::Ets2, "man-tgx-2020", "man.tgx_2020", truck_gps::layout_index()),
+            (Kind::Ats, "mack-anthem", "mack.anthem", truck_gps::layout_index()),
+        ] {
+            let fits = fit(kind, &game, &built, &[], &[]);
+            assert_eq!(fits.iter().find(|(t, _)| t.id == truck).unwrap().1, Fit::Ready, "{truck}");
+            assert!(screen_supported(layout, &format!("vehicle.{model}")));
+        }
+        let out = install(&bytes, &root, Kind::Ets2).unwrap();
+        let archive = Archive::open(&out).unwrap();
+        let read = |path: &str| String::from_utf8(archive.read(path).unwrap().unwrap()).unwrap();
+        assert_eq!(read(truck_gps::LIST), format!("{panel}\n"));
+        assert_eq!(read(panel).matches("screen_truck_gps.mat").count(), 1);
+        assert!(read(panel).contains("parking_mark.mat"));
+        assert!(read(STOCK_GPS).contains("screen_generic.mat"));
+        for skipped in ["ui/dashboard/tgx.sii", "ui/dashboard/broken.sii", "secret.sii"] {
+            assert!(archive.read(skipped).unwrap().is_none());
+        }
+        assert_eq!(std::fs::read_to_string(root.join(panel)).unwrap(), CAMERA_SCRIPT);
+        assert!(game_screens_current(&game, &out));
+        write(panel, SCRIPT);
+        assert!(!game_screens_current(&game, &out));
+        std::fs::remove_file(root.join(panel)).unwrap();
+        assert!(!game_screens_current(&game, &out));
+        let (_, fallback) = build(&game, &[], &cab_mark::Marks::default()).unwrap();
+        assert!(fallback.patched.contains(&TABLET) && !fallback.patched.contains(&TRUCK_GPS));
+        assert!(fallback.gps_trucks.contains("man.tgx") && !fallback.gps_trucks.contains("man.tgx_2020"));
+        drop(archive);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]
@@ -1446,18 +1573,28 @@ ui::text : _nameless._.map {
             "{patched}"
         );
         assert!(patched.contains("screen_ob_gps.mat"), "{patched}");
-        assert!(patched.contains(" coords_l: -1
+        assert!(
+            patched.contains(
+                " coords_l: -1
  coords_r: 301
  coords_t: 169
  coords_b: -3
-"), "{patched}");
+"
+            ),
+            "{patched}"
+        );
         // A player without Cabin Accessories: a window of WestPlay's at its path, its image alone.
         let own = built_script(&GameFiles::new(Vec::new()));
-        assert!(own.contains(" coords_l: -1
+        assert!(
+            own.contains(
+                " coords_l: -1
  coords_r: 1001
  coords_t: 1001
  coords_b: -13
-"), "{own}");
+"
+            ),
+            "{own}"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 

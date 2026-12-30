@@ -18,6 +18,7 @@ export const SCREEN_LAYOUT_IDS = [
   'ob-gps',
   'scania-touring',
   'man-lions-24',
+  'truck-gps',
 ] as const
 
 export type ScreenLayoutId = (typeof SCREEN_LAYOUT_IDS)[number]
@@ -144,7 +145,23 @@ const SMART_DASH: ScreenProfile = {
  * Screens tuned in the cab, truck by truck. An entry with `models` applies to those trucks only and wins
  * over the entry for its layout alone (one layout can sit in several trucks with different screen sizes).
  */
+// Older TGX navigation panels benefit from larger controls. Neither variant uses a truck-specific strip.
+const MAN_SCREENS: readonly ProfileEntry[] = (['generic', 'truck-gps'] as const).flatMap((layout) => [
+  {
+    layout,
+    models: ['man.tgx', 'man.tgx_euro6'],
+    profile: { name: 'MAN TGX', oemStrip: null, scale: 1.35, edge: 10, recents: 2 },
+  },
+  {
+    layout,
+    models: ['man.tgx_2020'],
+    profile: { name: 'MAN TGX 2020', oemStrip: null, scale: 1.1, edge: 12 },
+  },
+])
+
 const PROFILES: readonly ProfileEntry[] = [
+  ...MAN_SCREENS,
+  { layout: 'truck-gps', profile: { name: 'Built-in GPS', oemStrip: null, scale: 1 } },
   // Its sidebar ends above the DAF's strip, short for three apps in its middle (owner 2026-11-13) and both buttons: the
   // apps, the buttons and the Home button from the bottom closer, chosen by eye from several, so the apps stay in the
   // middle, the truck nearer the Home button than them, and the Home button clear of the round end.

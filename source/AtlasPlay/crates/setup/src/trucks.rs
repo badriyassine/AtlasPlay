@@ -35,12 +35,15 @@ pub struct Truck {
     /// As players know it (in English).
     pub name: &'static str,
     pub source: Source,
-    /// The screen layout WestPlay draws on in it (`westplay_shared::screen_layouts`), `None`: not yet.
+    /// The screen layout WestPlay draws on in it (`westplay_shared::screen_layouts`), `None`: inspect the installed interiors.
     pub layout: Option<&'static str>,
 }
 
 /// ETS2's.
 pub const TRUCKS: &[Truck] = &[
+    Truck { id: "man-tgx", name: "MAN TGX", source: Source::Game("man.tgx"), layout: None },
+    Truck { id: "man-tgx-euro6", name: "MAN TGX Euro 6", source: Source::Game("man.tgx_euro6"), layout: None },
+    Truck { id: "man-tgx-2020", name: "MAN TGX (2020)", source: Source::Game("man.tgx_2020"), layout: None },
     Truck { id: "daf-xf-2021", name: "DAF XF 2021", source: Source::Game("daf.2021"), layout: Some("daf-2021") },
     Truck { id: "daf-xg-2021", name: "DAF XG & XG+ 2021", source: Source::Game("daf.2021"), layout: Some("daf-2021") },
     Truck {
@@ -141,8 +144,7 @@ pub const TRUCKS: &[Truck] = &[
     },
 ];
 
-/// ATS's: the trucks whose real counterparts offer CarPlay (owner 2026-10-28; PLAN.md, ATS support), each on its own
-/// screen once WestPlay draws there (`layout` `None` until then: ATS support, phase 4), and the tablet in any other.
+/// ATS trucks use the shared screen or the GPS script named by their fitted interior.
 pub const ATS_TRUCKS: &[Truck] = &[
     Truck { id: "volvo-vnl-2018", name: "Volvo VNL (2018)", source: Source::Game("volvo.vnl2018"), layout: None },
     Truck { id: "volvo-vnl-2025", name: "Volvo VNL (2025)", source: Source::Game("volvo.vnl2025"), layout: None },
@@ -197,13 +199,13 @@ pub enum Fit {
     NotYet,
 }
 
-/// Each truck WestPlay is made for in the game `kind`, in `files` (the game), with the layouts its mod patched
-/// there (`patched`); a mod's truck by the player's profiles' mods and the mods installed (`installed`:
+/// Each truck WestPlay is made for in the game `kind`, in `files` (the game), with the layouts and truck GPS scripts
+/// prepared for it (`built`); a mod's truck by the player's profiles' mods and the mods installed (`installed`:
 /// `profiles::installed`), active or not.
 pub fn fit(
     kind: Kind,
     files: &GameFiles,
-    patched: &[&str],
+    built: &crate::game_mod::Built,
     profiles: &[Profile],
     installed: &[String],
 ) -> Vec<(Truck, Fit)> {
@@ -225,7 +227,8 @@ pub fn fit(
             };
             let fit = match truck.layout {
                 _ if !in_game => Fit::NotInGame,
-                Some(layout) if patched.contains(&layout) => Fit::Ready,
+                Some(layout) if built.patched.contains(&layout) => Fit::Ready,
+                None if matches!(truck.source, Source::Game(id) if built.gps_trucks.contains(id)) => Fit::Ready,
                 // Its screen's script isn't in this game (or WestPlay doesn't draw on it yet).
                 _ => Fit::NotYet,
             };
@@ -239,6 +242,10 @@ mod tests {
     use super::*;
     use crate::profiles::{MapContent, Mod};
     use westplay_mapdata::files::Mount;
+
+    fn patched(layouts: &[&'static str]) -> crate::game_mod::Built {
+        crate::game_mod::Built { patched: layouts.to_vec(), ..Default::default() }
+    }
 
     fn game_with(trucks: &[&str]) -> (GameFiles, std::path::PathBuf) {
         let root = std::env::temp_dir().join(format!("westplay-trucks-{}-{}", std::process::id(), trucks.len()));
@@ -274,12 +281,16 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         let dir = root.join("def/vehicle/bus/scania.touring_23");
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("data.sii"), "SiiNunit
+        std::fs::write(
+            dir.join("data.sii"),
+            "SiiNunit
 {
 }
-").unwrap();
+",
+        )
+        .unwrap();
         let files = GameFiles::new(vec![Mount::Folder(root.clone())]);
-        let fits = fit(Kind::Ets2, &files, &["scania-touring", "man-lions-24"], &[], &[]);
+        let fits = fit(Kind::Ets2, &files, &patched(&["scania-touring", "man-lions-24"]), &[], &[]);
         let _ = std::fs::remove_dir_all(&root);
         let of = |id: &str| fits.iter().find(|(truck, _)| truck.id == id).unwrap().1;
         // The Coaches DLC's Scania Touring, among the buses (not the trucks); its MAN not in this game.
@@ -291,7 +302,7 @@ mod tests {
     fn tells_which_trucks_a_player_can_have_westplay_in() {
         let (files, root) = game_with(&["daf.2021", "scania.s_2016", "iveco.sway"]);
         let profiles = [profile_with(&[("Jaspers_DAF_2021_v1.2", "DAF 2021 Jasper")])];
-        let fits = fit(Kind::Ets2, &files, &["generic", "daf-2021"], &profiles, &[]);
+        let fits = fit(Kind::Ets2, &files, &patched(&["generic", "daf-2021"]), &profiles, &[]);
         let of = |name: &str| fits.iter().find(|(truck, _)| truck.name.starts_with(name)).unwrap().1;
         assert_eq!(of("DAF XF"), Fit::Ready);
         assert_eq!(of("Jasper"), Fit::Ready);
@@ -300,16 +311,16 @@ mod tests {
         assert_eq!(of("Scania S and R - Smart Dash"), Fit::NotYet);
         // Its scripts weren't patched (the DLC's not in this game's files).
         assert_eq!(of("Iveco"), Fit::NotYet);
-        let with_sway = fit(Kind::Ets2, &files, &["iveco-sway"], &profiles, &[]);
+        let with_sway = fit(Kind::Ets2, &files, &patched(&["iveco-sway"]), &profiles, &[]);
         assert_eq!(with_sway.iter().find(|(truck, _)| truck.name.starts_with("Iveco")).unwrap().1, Fit::Ready);
         // Not in the game.
         assert_eq!(of("Renault"), Fit::NotInGame);
         // Any truck with the tablet: in every game, once the mod has it.
         assert_eq!(of("Any truck"), Fit::NotYet);
-        let with_tablet = fit(Kind::Ets2, &files, &["tablet"], &profiles, &[]);
+        let with_tablet = fit(Kind::Ets2, &files, &patched(&["tablet"]), &profiles, &[]);
         assert_eq!(with_tablet.iter().find(|(truck, _)| truck.name.starts_with("Any truck")).unwrap().1, Fit::Ready);
         let jasper = |installed: &[String]| {
-            fit(Kind::Ets2, &files, &["daf-2021"], &[], installed)
+            fit(Kind::Ets2, &files, &patched(&["daf-2021"]), &[], installed)
                 .iter()
                 .find(|(t, _)| t.name.starts_with("Jasper"))
                 .unwrap()
@@ -325,13 +336,14 @@ mod tests {
     }
 
     #[test]
-    fn atss_trucks_are_its_own_their_screens_not_yet() {
+    fn ats_uses_the_gps_found_for_each_truck() {
         let (files, root) = game_with(&["volvo.vnl2018", "mack.anthem"]);
-        // The stock screen patched (as ATS's mod has it): the trucks on it still not WestPlay's there.
-        let fits = fit(Kind::Ats, &files, &["generic", "tablet"], &[], &[]);
+        let mut built = patched(&["generic", "tablet"]);
+        built.gps_trucks.insert("mack.anthem".into());
+        let fits = fit(Kind::Ats, &files, &built, &[], &[]);
         let of = |id: &str| fits.iter().find(|(truck, _)| truck.id == id).unwrap().1;
         assert_eq!(of("volvo-vnl-2018"), Fit::NotYet);
-        assert_eq!(of("mack-anthem"), Fit::NotYet);
+        assert_eq!(of("mack-anthem"), Fit::Ready);
         assert_eq!(of("peterbilt-579"), Fit::NotInGame);
         assert_eq!(of("any-truck-tablet"), Fit::Ready);
         // None of ETS2's.

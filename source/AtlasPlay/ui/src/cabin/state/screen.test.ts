@@ -22,6 +22,18 @@ const scaniaS = truck('scania', 'vehicle.scania.s_2016')
 const dafXg = truck('daf', 'vehicle.daf.2021')
 
 describe('screenProfile', () => {
+  it('uses TGX controls on the shared and dedicated in-dash GPS only', () => {
+    for (const layout of ['generic', 'truck-gps'] as const) {
+      const tgx = screenProfile(layout, truck('man', 'vehicle.man.tgx_2020'))
+      expect(tgx).toMatchObject({ name: 'MAN TGX 2020', oemStrip: null })
+      for (const id of ['man.tgx', 'vehicle.man.tgx_euro6']) {
+        expect(screenProfile(layout, truck('man', id)).scale).toBeGreaterThan(tgx.scale)
+      }
+      expect(screenProfile(layout, truck('mack', 'vehicle.mack.anthem')).oemStrip).toBeNull()
+    }
+    expect(screenProfile('tablet', truck('man', 'man.tgx'))).toBe(screenProfile('tablet', null))
+  })
+
   it('picks the profile by the layout the game draws, not by the truck alone', () => {
     // The same Scania S has a different screen with the Smart Dash interior than with the classic one.
     expect(screenProfile('scania-2025', scaniaS).oemStrip).toBe('scania-2025')

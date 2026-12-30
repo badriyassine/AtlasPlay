@@ -295,11 +295,11 @@ pub async fn check_game(dir: PathBuf, store: State<'_, SetupStore>) -> Result<Ga
             })
             .collect();
         let files = GameFiles::install(&game.dir).map_err(|e| e.to_string())?;
-        let (patched, mod_problem) = match game_mod::build(&files, &[], &cab_mark::Marks::default()) {
-            Ok((_, built)) => (built.patched, None),
-            Err(problem) => (Vec::new(), Some(problem.to_string())),
+        let (built, mod_problem) = match game_mod::build(&files, &[], &cab_mark::Marks::default()) {
+            Ok((_, built)) => (built, None),
+            Err(problem) => (game_mod::Built::default(), Some(problem.to_string())),
         };
-        let trucks = trucks::fit(game.kind, &files, &patched, &all_profiles, &installed)
+        let trucks = trucks::fit(game.kind, &files, &built, &all_profiles, &installed)
             .into_iter()
             .map(|(truck, fit)| TruckCheck {
                 id: truck.id,
@@ -354,6 +354,10 @@ fn build_mod(game: &Game) -> Result<(Vec<u8>, game_mod::Built, Vec<u64>), String
     let marks = cab_mark::for_tablet(&files, &mods, &mod_trucks, &profiles_mods(game));
     log!("setup: the mod: made");
     let (bytes, built) = game_mod::build(&files, &mod_trucks, &marks).map_err(|e| e.to_string())?;
+    log!("setup: in-dash GPS candidates: {:?}", built.gps_trucks);
+    for path in &built.skipped_gps {
+        log!("setup: skipped missing or incompatible GPS script {path}");
+    }
     log!("setup: the mod: made, {} bytes", bytes.len());
     Ok((bytes, built, apart))
 }
@@ -604,7 +608,7 @@ fn install_plugin(game: &Game, ours: &Path, administrator: bool) -> PluginOutcom
 }
 
 /// This WestPlay's version.
-const VERSION: &str = "2.4.1.3";
+const VERSION: &str = "2.4.1.7";
 
 /// Whether this WestPlay is another version than the one that put its plugin and mod into the game
 /// (`installed_by`; none: one from before versions were kept). Never in a development build.

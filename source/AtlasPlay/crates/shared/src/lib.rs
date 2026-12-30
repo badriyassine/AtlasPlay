@@ -65,7 +65,7 @@ pub fn screen_layouts() -> &'static [ScreenLayout] {
 
 /// The height WestPlay's page is laid out at on the layout at `index` (in [`screen_layouts`]), its width
 /// [`SCREEN_WIDTH`]: the frame's own, but where the game shows the frame in another shape. The stock screen
-/// (`generic`, WestPlay's only in the Scania S and R's 7" display) shows it on a display of 1.615:1 (its model's
+/// (`generic`, calibrated on the Scania S and R's 7" display) shows it on a display of 1.615:1 (its model's
 /// screen piece: PLAN.md section C), stretching 16:9 to that: laid out at 1280 x 793, of that shape, and
 /// squeezed into the frame by the app, the page shows as laid out (owner 2026-10-21). WestPlay's tablet, an iPad
 /// Air 5 (owner 2026-10-27), shows the frame's 720 rows whole on its glass, 23.16 x 16.25 cm (1.425:1, its
@@ -165,10 +165,7 @@ const OB_GPS_GLASS: &[(&str, Glass)] = &[
         "setradt531",
         Glass { left: 0.0123, right: 0.9877, top: 0.0123, bottom: 0.9877, width_cm: 17.55, height_cm: 10.80 },
     ),
-    (
-        "manlions",
-        Glass { left: 0.0047, right: 0.9965, top: 0.0047, bottom: 0.9964, width_cm: 13.14, height_cm: 7.32 },
-    ),
+    ("manlions", Glass { left: 0.0047, right: 0.9965, top: 0.0047, bottom: 0.9964, width_cm: 13.14, height_cm: 7.32 }),
 ];
 
 /// The glass of the screen at layout `index` in the truck `truck_id`, where WestPlay's image covers its part's
@@ -184,6 +181,9 @@ pub fn glass(index: usize, truck_id: &str) -> Option<Glass> {
 /// WestPlay's tablet's layout: a dashboard toy any truck can have (WestPlay shows on it in every truck), its
 /// model showing the layout's texture itself.
 pub const TABLET: &str = "tablet";
+
+/// Dedicated truck GPS scripts found in the installed game's interior definitions.
+pub const TRUCK_GPS: &str = "truck-gps";
 
 /// The tablet's layout's index in [`screen_layouts`] (layouts are added after it: not the last).
 pub fn tablet_layout() -> usize {
@@ -285,12 +285,9 @@ pub const TRUCK_SUPPORTED: u32 = 1;
 /// some), or its cab is drawn with the electrics on and no screen of WestPlay's layouts at all (a mod truck's own).
 pub const TRUCK_UNSUPPORTED: u32 = 2;
 
-/// The trucks WestPlay shows in on a layout that trucks it doesn't support share (SDK model ids, without the
-/// `vehicle.` prefix): most trucks' interiors name the stock GPS screen (`generic`, `ui/gps.sii`), and of
-/// those only the Scania S and R's and the S BEV's (the S's 7" display) are WestPlay's. The other layouts are
-/// their own trucks' scripts.
+/// Standard truck navigation screens are selected by the texture actually drawn in the cab.
+/// Keep restrictions on portable accessories separate from the in-dash GPS.
 const SHARED_LAYOUT_TRUCKS: &[(&str, &[&str])] = &[
-    ("generic", &["scania.s_2016", "scania.r_2016", "scania.s_2024e"]),
     // The game's toy GPS (Cabin Accessories), WestPlay's only on Oyuncuyusbis' coaches' Gps parts ([`OB_GPS_GLASS`]).
     ("ob-gps", &["setra516hd", "t16shd", "setradt531", "manlions"]),
 ];
@@ -316,6 +313,10 @@ pub fn layout_trucks(id: &str) -> &'static [&'static str] {
 pub fn screen_supported(index: usize, truck_id: &str) -> bool {
     let Some(layout) = screen_layouts().get(index) else { return false };
     let model = truck_id.strip_prefix("vehicle.").unwrap_or(truck_id);
+    // Telemetry can briefly lose the vehicle ID during a cab change. Wait for the next ID.
+    if matches!(layout.id, "generic" | TRUCK_GPS) {
+        return !model.trim().is_empty();
+    }
     SHARED_LAYOUT_TRUCKS.iter().find(|(id, _)| *id == layout.id).is_none_or(|(_, trucks)| trucks.contains(&model))
 }
 
@@ -327,9 +328,9 @@ fn parse_screen_layouts(text: &'static str) -> Vec<ScreenLayout> {
             let mut fields = line.split_whitespace();
             let id = fields.next().unwrap_or_default();
             let gps_scripts: Vec<&'static str> = fields.collect();
-            // Only the tablet is drawn by no script: any other line without one is a mistake.
+            // The tablet is a model. Extra truck GPS paths are resolved at setup.
             assert!(
-                !gps_scripts.is_empty() || id == TABLET,
+                !gps_scripts.is_empty() || matches!(id, TABLET | TRUCK_GPS),
                 "screen_layouts.txt: expected `id gps-script...`, got {line:?}"
             );
             // Read once, for the program's life.
@@ -1194,16 +1195,32 @@ mod tests {
     }
 
     #[test]
-    fn the_stock_screen_is_westplays_only_in_the_scania_s_and_r() {
+    fn truck_screens_follow_the_actual_gps_instead_of_a_brand_list() {
         let layout = |id: &str| screen_layouts().iter().position(|layout| layout.id == id).unwrap();
         let generic = layout("generic");
         assert!(screen_supported(generic, "vehicle.scania.s_2016"));
         assert!(screen_supported(generic, "scania.r_2016"));
         assert!(screen_supported(generic, "vehicle.scania.s_2024e"));
-        // The Actros MP4 (and the game's other trucks) name the same stock screen.
-        assert!(!screen_supported(generic, "vehicle.mercedes.actros2014"));
-        assert!(!screen_supported(generic, "vehicle.volvo.fh16_2012"));
-        assert!(!screen_supported(generic, ""));
+        for index in [generic, layout(TRUCK_GPS)] {
+            for truck in [
+                "vehicle.man.tgx",
+                "man.tgx_euro6",
+                "vehicle.man.tgx_2020",
+                "vehicle.mercedes.actros2014",
+                "vehicle.volvo.fh16_2012",
+                "vehicle.mack.anthem",
+                "freightliner.cascadia2019",
+                "vehicle.custom.truck",
+            ] {
+                assert!(screen_supported(index, truck), "{truck}");
+            }
+            for empty in ["", "vehicle.", "  "] {
+                assert!(!screen_supported(index, empty));
+            }
+            assert!(!bus_layout(index));
+        }
+        assert!(!screen_supported(layout("ob-gps"), "vehicle.man.tgx_2020"));
+        assert!(screen_supported(layout("ob-gps"), "vehicle.manlions"));
         // A truck's own layout is its own.
         assert!(screen_supported(layout("daf-2021"), "vehicle.daf.2021"));
         assert!(screen_supported(layout("iveco-sway"), "vehicle.iveco.sway"));

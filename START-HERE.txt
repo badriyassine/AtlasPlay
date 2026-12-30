@@ -1,4 +1,4 @@
-ATLASPLAY   |   2.4.1.6   |   Windows x64
+ATLASPLAY   |   2.4.1.7   |   Windows x64
 
 GET STARTED
 1. Close your game. If an existing map build is in progress, let it finish
@@ -9,7 +9,16 @@ GET STARTED
    in-game dashboard. Give Windows permission if your game requires it.
 4. Wait for map preparation to finish. The progress bar updates automatically.
    Minimize AtlasPlay and keep it running while you play.
-5. Sign in to the game, enter a supported truck and turn on the ignition.
+5. Choose a truck interior with a working GPS and turn on the ignition.
+
+TRUCK DISPLAYS IN 2.4.1.7
+- Existing users also need steps 2 and 3 above to update the game plugin.
+- The MAN TGX, TGX Euro 6, TGX 2020 and other trucks can use the standard
+  in-dash GPS. Setup checks separate navigation scripts where available.
+- Some versions of a cab have no active GPS. Choose an interior with
+  navigation or fit an AtlasPlay tablet in a compatible accessory slot.
+- Screen shape can vary with the interior or a mod. If a display is cut
+  off, report the truck, interior, game version and a cab screenshot.
 
 APP UPDATES
 - AtlasPlay checks for new versions shortly after startup and every six

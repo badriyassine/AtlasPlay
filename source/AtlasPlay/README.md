@@ -2,11 +2,19 @@
 
 A personal Windows dashboard for Euro Truck Simulator 2 and American Truck Simulator. This independent fork is based on [WestPlay v2.4.1](https://github.com/enes-less/WestPlay/tree/v2.4.1) by enes-less. It retains the original author credits and GPL-3.0-or-later license. Modifications are dated 30 December 2026. See [CHANGES-AtlasPlay.md](CHANGES-AtlasPlay.md) for the file list.
 
-**Start with [START-HERE.txt](START-HERE.txt).** Open [AtlasPlay-Preview.html](AtlasPlay-Preview.html) directly from the extracted folder or use the separate self-contained preview. Neither requires Node or Rust. The in-game version needs a Windows build. No Windows installer or credentials are included.
+## In-dash displays in 2.4.1.7
+
+AtlasPlay can use the built-in GPS on the MAN TGX, TGX Euro 6, TGX 2020 and other trucks that share the standard navigation screen. Setup also checks truck interiors for separate GPS scripts, including UK variants. Coverage depends on the fitted interior and the scripts supplied with the game.
+
+1. Close ETS2 and ATS. Install the [Windows release](https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases).
+2. Choose **Check game files** or **Check game**, then **Install dashboard**. Repeat for a second game if you use both. This refreshes the game plugin and the screen files.
+3. Keep AtlasPlay running. Enter a truck with a working built-in GPS, then turn on the ignition. Hold **Left Alt** to interact using the default controls.
+
+When available, setup reads the screen area from the truck model. One calibration is used per truck model on the shared GPS. Some interior variants or modded screens can have different dimensions. For a cab with no compatible GPS, fit the AtlasPlay tablet in a supported hanging item or dashboard set slot. A decorative panel cannot display the app.
 
 ## Windows updates
 
-Version 2.4.1.6 adds automatic checks for [AtlasPlay releases](https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases). Install this first update manually. For future releases choose **Update** to download, verify, install and restart, or **Later** to postpone. The launcher also has a **Check for updates** button. Keep both games closed during installation.
+Since 2.4.1.6, the launcher checks [AtlasPlay releases](https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases) and offers **Update** or **Later**. You can also choose **Check for updates**. The game integration in this version requires the dashboard installation step above even after an automatic app update.
 
 To publish compatible releases follow `BUILD-WINDOWS.md` in the root of the source archive and use `Build-Release.cmd`.
 

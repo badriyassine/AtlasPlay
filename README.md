@@ -1,384 +1,106 @@
-<div align="center">
+<h1 align="center">AtlasPlay</h1>
 
-# AtlasPlay
+<p align="center">
+  In-cab navigation, music and radio for Euro Truck Simulator 2 and American Truck Simulator
+</p>
 
-### In-Cab Infotainment System
+<p align="center">
+  <strong>v2.4.1.7</strong> &nbsp;·&nbsp; Windows 10 and 11 (64-bit) &nbsp;·&nbsp; GPL-3.0-or-later
+</p>
 
-A customizable infotainment system for Euro Truck Simulator 2 and American Truck Simulator, combining navigation, media playback and vehicle-specific personalization.
-
-**Version 2.4.1.6 | Windows x64 | GPL-3.0-or-later**
-
-</div>
-
----
-
-## Overview
-
-AtlasPlay is a Windows-based application that integrates an interactive infotainment system into supported truck dashboards in Euro Truck Simulator 2 and American Truck Simulator.
-
-The project focuses on providing a modern driving experience through integrated navigation, multimedia services, customizable interfaces and optimized resource management.
-
-AtlasPlay is an independent fork of [WestPlay](https://github.com/enes-less/WestPlay), introducing additional functionality, interface enhancements and performance improvements.
-
-## Features
-
-### Interface and Personalization
-
-- Automatic wallpaper selection based on truck brand and model.
-- Custom wallpaper importing with separate day and night variants.
-- Manufacturer logo displayed during startup.
-- Manual and automatic light and dark modes.
-- Optional glass and transparency effects.
-- Configurable fixed or auto-hiding sidebar.
-- Minimalist always-on display using Windows local time.
-- Native Windows settings interface.
-
-### Multimedia
-
-- Spotify
-- YouTube Web with fullscreen controls
-- Netflix Web
-- Deezer
-- YouTube Music
-- Apple Music
-- Local music playback
-- Integrated Safari-style web browser
-
-Media playback is designed to continue when switching between applications or changing the interface theme.
-
-### Internet Radio
-
-- 23 Moroccan radio stations.
-- Native Windows audio playback.
-- Automatic fallback to alternative streams where available.
-- Background playback.
-- Station selection and volume management.
-- Persistent playback preferences.
-
-### Audio System
-
-- High Bass audio preset.
-- Custom three-band equalizer.
-- Independent bass, midrange and treble adjustments.
-- Configurable media keyboard shortcuts.
-- Integration with supported in-game audio controls.
-
-### Navigation
-
-- Two-dimensional navigation maps.
-- Integration with in-game GPS data.
-- Automatic map preparation.
-- Vehicle position tracking.
-- Simplified rendering to reduce graphical workload.
-
-### Performance
-
-- Reduced background CPU activity.
-- Optimized wallpaper loading and memory usage.
-- Optional graphical effects.
-- Native desktop configuration interface.
-- Removal of resource-intensive 3D map rendering.
+<p align="center">
+  <a href="https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases">Download for Windows</a>
+  &nbsp;·&nbsp; <a href="#installation">Installation</a>
+  &nbsp;·&nbsp; <a href="#truck-compatibility">Truck compatibility</a>
+  &nbsp;·&nbsp; <a href="https://github.com/sponsors/badriyassine">Donate</a>
+</p>
 
 ---
+
+AtlasPlay puts your route, music and radio on your truck’s built-in navigation screen. Switch trucks and the dashboard can change its wallpaper to match. If your cab has no compatible GPS, you can use the AtlasPlay tablet in a supported accessory slot.
+
+## What’s new in v2.4.1.7
+
+- **MAN TGX support.** The TGX, TGX Euro 6 and TGX 2020 now use controls sized for their displays, with larger buttons on older panels.
+- **More trucks.** Setup detects the standard GPS across truck brands and checks for dedicated navigation screens, including those in UK interiors.
+- **Automatic screen fitting.** When the truck model provides usable screen dimensions, AtlasPlay fits the dashboard and pointer to the visible area of the shared GPS.
+
+> **Upgrading from an earlier version?** Close the game and install the update. Open AtlasPlay, then select **Check game files → Install dashboard** to refresh the plugin and screen files. Repeat for each game you use.
 
 ## Installation
 
-1. Navigate to the **Releases** section of this repository.
-2. Download [AtlasPlay-2.4.1.6-Setup.exe](https://github.com/badriyassine/AtlasPlay/releases/tag/v2.4.1.6).
-3. Close Euro Truck Simulator 2 or American Truck Simulator.
-4. Run the installer and complete the installation.
-5. Launch AtlasPlay.
-6. Select your game installation directory.
-7. Click **Check game**.
-8. Select **Install dashboard**.
-9. Wait for the map preparation process to complete.
-10. Keep AtlasPlay running and launch your game.
-11. Enter a supported truck and turn on the ignition.
+You’ll need Windows 10 or 11 (64-bit), ETS2 or ATS, and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Online services require an internet connection.
 
-> **Important**
->
-> If you have an existing WestPlay installation, remove its game integration before installing AtlasPlay. Running both applications simultaneously may cause compatibility issues.
+1. Close ETS2 and ATS. If you previously used WestPlay, remove its game integration first.
+2. Open [Releases](https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/releases). Under **Assets**, download and run the Windows installer ending in `-Setup.exe`.
+3. Open AtlasPlay and select your game. Use **Change** if you need to choose a different installation folder.
+4. Select **Check game**, then **Install dashboard**. Wait for map preparation to finish.
+5. Keep AtlasPlay running and start your game. Enter the cab, turn on the ignition and hold **Left Alt** to interact with the screen.
 
-## Updating
+## Truck compatibility
 
-1. Close the game and AtlasPlay.
-2. Download the latest installer from the Releases section.
-3. Run the installer.
-4. Launch AtlasPlay and check the game integration.
-5. Update the dashboard integration if required.
+| Cab equipment | What to expect |
+| --- | --- |
+| MAN TGX, TGX Euro 6 or TGX 2020 with a working GPS | AtlasPlay uses the built-in navigation screen with controls sized for the model. |
+| Another truck with the standard GPS | AtlasPlay can use the shared screen, including in trucks that previously required the tablet. |
+| A dedicated or modified navigation screen | Compatibility depends on the fitted interior and its GPS layout. |
+| No working GPS or a decorative display | Fit the AtlasPlay tablet under **Hanging Items** or **Dashboard Sets** where available. |
 
-Backing up your configuration before updating is recommended.
+Screen dimensions can vary between interiors of the same model. The new MAN layouts have passed automated tests with sample interiors. In-game verification is still pending.
 
----
+## Dashboard features
 
-## Default Controls
+| Area | Features |
+| --- | --- |
+| Navigation | 2D maps prepared from your installed game files and in-game GPS integration. |
+| Music and video | Local music, Spotify, Deezer, Apple Music, YouTube Music, YouTube Web with fullscreen controls, and Netflix Web. |
+| Radio | 23 Moroccan stations, including Radio Mars, Hit Radio and Aswat. The player tries alternate streams when available. |
+| Sound | Equalizer controls and a High Bass preset for supported players. Direct Windows radio playback bypasses the equalizer. |
+| Appearance | Truck branding at startup, automatic wallpapers, manual light and dark modes, optional glass effects, and a fixed or auto-hiding sidebar. |
+| Web browsing | A Safari-style browser with tabs. Switching between light and dark mode keeps open pages running. |
+| Idle display | After 30 seconds without activity or media, the clock shows your PC’s local time on a black background. Tap to wake the display. |
 
-| Keyboard Shortcut | Function |
-|---|---|
-| `Left Alt` | Interact with the dashboard |
-| `Alt + 1` | Decrease volume |
-| `Alt + 2` | Play or pause media |
-| `Alt + 3` | Increase volume |
-| `Alt + 4` | Decrease display brightness |
-| `Alt + 5` | Increase display brightness |
+Streaming services may require a subscription or restrict playback in embedded browsers. If Netflix blocks sign-in or video, use **Settings → Media → Netflix on PC**.
 
-Keyboard shortcuts and interaction preferences can be customized through Settings.
+### Custom wallpapers
 
----
+Open **Settings → Display → Add wallpapers** on your PC. Select **Automatic** under **Truck wallpapers** to match images by model or brand. Model-specific images take priority.
 
-## Configuration
+| Filename | When it appears |
+| --- | --- |
+| `MAN.jpg` | Default wallpaper for MAN trucks |
+| `man.tgx_2020.jpg` | MAN TGX 2020 in light mode |
+| `man.tgx_2020.dark.jpg` | MAN TGX 2020 in dark mode |
 
-### Custom Wallpapers
+### Default controls
 
-AtlasPlay supports automatic wallpaper selection based on the current vehicle.
+| Shortcut | Action |
+| --- | --- |
+| Hold **Left Alt** | Interact with the dashboard |
+| **Alt + 1** / **Alt + 3** | Lower / raise volume |
+| **Alt + 2** | Play or pause |
+| **Alt + 4** / **Alt + 5** | Lower / raise brightness |
 
-To import a custom wallpaper, navigate to **Settings > Display > Add wallpapers**.
+## Updates and troubleshooting
 
-Wallpapers can also be imported directly from the in-cab settings interface.
+AtlasPlay checks for releases at startup and every six hours. You can also select **Check for updates** in the launcher. Choose **Later** to continue driving, or close the game and select **Update** to download, verify and install the new version.
 
-The following naming convention enables automatic manufacturer matching.
+**Screen blank or cropped?** Check that the fitted interior has a working GPS and the ignition is on. If you upgraded, confirm that you completed **Install dashboard** for the correct game.
 
-| Filename | Manufacturer |
-|---|---|
-| `Scania.jpg` | Scania |
-| `Volvo.jpg` | Volvo |
-| `MAN.jpg` | MAN |
-| `DAF.jpg` | DAF |
-| `Renault.jpg` | Renault Trucks |
-| `Iveco.jpg` | Iveco |
-| `Mercedes.jpg` | Mercedes-Benz |
+If the problem continues, [open an issue](https://github.com/badriyassine/AtlasPlay-2.4.1.5-Source/issues/new) with your game and AtlasPlay versions, truck model, interior, and a screenshot from the driver’s seat. Use **Open log** in the launcher and remove personal information before sharing relevant lines.
 
-Separate light and dark wallpaper variants can be configured using the following naming convention.
+## Support AtlasPlay
 
-| Filename | Appearance |
-|---|---|
-| `Volvo.jpg` | Default |
-| `Volvo.light.jpg` | Light mode |
-| `Volvo.dark.jpg` | Dark mode |
+If you enjoy the mod, please consider **[making a donation through GitHub Sponsors](https://github.com/sponsors/badriyassine)**. Your contribution helps me test more truck interiors and keep AtlasPlay working after game updates.
 
-Enable **Match truck brand** to automatically apply the corresponding wallpaper when switching vehicles.
+You can also help by starring the repository, reporting compatibility issues or contributing a fix.
 
-### Display Preferences
+## Credits and license
 
-| Setting | Description |
-|---|---|
-| Light Mode | Applies the light interface theme |
-| Dark Mode | Applies the dark interface theme |
-| Automatic Mode | Adjusts the appearance according to game conditions |
-| Glass Theme | Enables transparency and background blur |
-| Auto-hide Sidebar | Displays the sidebar during dashboard interaction |
-| Always-on Display | Displays the local system time during inactivity |
+AtlasPlay is an independent fork of [WestPlay](https://github.com/enes-less/WestPlay) by [enes-less](https://github.com/enes-less). Thank you to the original developer and everyone who has contributed to the project.
 
-### Audio Preferences
-
-Audio settings are available under **Settings > Sound > Equalizer**.
-
-| Preset | Description |
-|---|---|
-| Recommended | Default audio configuration |
-| High Bass | Enhanced low-frequency response |
-| Custom | Manual adjustment of individual frequency bands |
+AtlasPlay is available under the [GNU General Public License v3.0 or later](source/AtlasPlay/LICENSE). See the [third-party notices](source/AtlasPlay/THIRD_PARTY_NOTICES.md) and [build instructions](BUILD-WINDOWS.md).
 
 ---
 
-## Technology Stack
-
-| Component | Technology |
-|---|---|
-| Application Backend | Rust |
-| User Interface | React |
-| Frontend Language | TypeScript |
-| Desktop Framework | Tauri |
-| Native Interface | Windows API |
-| Browser Engine | Microsoft Edge WebView2 |
-| Game Integration | SCS Telemetry SDK |
-| Audio Playback | Windows Media APIs and HTML5 Audio |
-| Installer | NSIS |
-| Package Management | npm and Cargo |
-
----
-
-## Building from Source
-
-### Prerequisites
-
-The following development tools are required to build AtlasPlay on Windows.
-
-- [Node.js 24](https://nodejs.org/)
-- [Rust](https://rustup.rs/) with the x64 MSVC toolchain
-- [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/)
-- Desktop development with C++ workload
-- Windows SDK
-- Microsoft Edge WebView2 Runtime
-
-### Build Instructions
-
-Clone or download the repository and navigate to the project directory containing `Cargo.toml`.
-
-Run the Windows build script.
-
-```powershell
-.\Build-AtlasPlay.cmd
-```
-
-The build script installs the required dependencies, executes automated tests, compiles the application and generates the Windows installer.
-
-The generated installer is located in the following directory.
-
-```text
-target/release/bundle/nsis/
-```
-
-### Running Tests
-
-Run the AtlasPlay-specific tests.
-
-```bash
-npm run test:atlas
-```
-
-Run the frontend test suite.
-
-```bash
-cd ui
-npm ci
-npm test
-```
-
----
-
-## Compatibility and Known Limitations
-
-AtlasPlay is under active development. Compatibility may vary depending on game versions, installed modifications and system configurations.
-
-- Some third-party trucks may require additional dashboard support.
-- Radio station availability depends on external streaming servers.
-- Online media services may require authentication or an active subscription.
-- Protected video playback may be restricted by embedded browser limitations.
-- Netflix playback may require an external browser.
-- Audio equalization applies to supported playback sources.
-- Game updates may require changes to the integration.
-- Performance may vary depending on hardware and graphical settings.
-
-AtlasPlay does not provide subscriptions or access to premium content.
-
----
-
-## Release Notes
-
-### Version 2.4.1.6
-
-#### Added
-
-- Netflix Web integration.
-- Native Windows radio playback.
-- High Bass equalizer preset.
-- Configurable sidebar visibility.
-- Local system time integration.
-- Additional wallpaper selection controls.
-
-#### Improved
-
-- Custom wallpaper importing.
-- YouTube fullscreen rendering.
-- Radio playback recovery.
-- Always-on display sizing.
-- Background resource management.
-- Wallpaper memory consumption.
-- Browser session continuity.
-- Settings interface stability.
-
-#### Removed
-
-- Mobile YouTube interface.
-- Google Chrome shortcut.
-- Resource-intensive 3D map rendering.
-
----
-
-## Reporting Issues
-
-Bug reports and feature requests can be submitted through the **Issues** section of this repository.
-
-When reporting an issue, include the following information.
-
-- AtlasPlay version
-- Game name and version
-- Operating system
-- Processor and graphics card
-- Truck manufacturer and model
-- Installed modifications
-- Steps required to reproduce the issue
-- Relevant screenshots and application logs
-
-Application logs are available in the following directory.
-
-```text
-Documents\AtlasPlay\logs
-```
-
-Remove any sensitive personal information before submitting log files.
-
----
-
-## Contributing
-
-Contributions are welcome.
-
-1. Fork the repository.
-2. Create a dedicated feature or bug-fix branch.
-3. Implement and test your changes.
-4. Commit your changes with a descriptive message.
-5. Submit a pull request.
-
-All contributions should follow the existing project structure and licensing requirements.
-
----
-
-## Authors and Acknowledgements
-
-### AtlasPlay
-
-**Yassine Badri**
-
-Project customization, interface development, feature integration and maintenance.
-
-### Original Project
-
-AtlasPlay is based on [WestPlay](https://github.com/enes-less/WestPlay), originally developed by [enes-less](https://github.com/enes-less) and its contributors.
-
-Special thanks to the original developers for their work on the underlying architecture, game integration and dashboard functionality.
-
----
-
-## Disclaimer
-
-AtlasPlay is an independent, community-developed project.
-
-It is not affiliated with, endorsed by or sponsored by SCS Software, vehicle manufacturers, streaming platforms or other third-party service providers.
-
-All trademarks, product names, manufacturer logos and third-party assets remain the property of their respective owners.
-
-Users are responsible for complying with the terms and conditions of any third-party services accessed through the application.
-
----
-
-## License
-
-AtlasPlay is distributed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**.
-
-The original copyright notices and applicable third-party licenses are preserved.
-
-Refer to the included `LICENSE`, `THIRD_PARTY_LICENSES.md` and `THIRD_PARTY_NOTICES.md` files for additional information.
-
----
-
-<div align="center">
-
-**AtlasPlay**
-
-In-Cab Infotainment System for ETS2 and ATS
-
-Enhanced and maintained by Yassine Badri
-
-</div>
+<p align="center"><strong>Yassine Badri</strong> &nbsp;·&nbsp; AtlasPlay developer &nbsp;·&nbsp; Morocco</p>
