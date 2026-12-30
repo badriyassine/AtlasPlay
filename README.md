@@ -84,7 +84,7 @@ Media playback is designed to continue when switching between applications or ch
 ## Installation
 
 1. Navigate to the **Releases** section of this repository.
-2. Download [AtlasPlay-2.4.1.6-Setup.exe](https://github.com/badriyassine/AtlasPlay/releases/tag/v2.4.1.5).
+2. Download [AtlasPlay-2.4.1.6-Setup.exe](https://github.com/badriyassine/AtlasPlay/releases/tag/v2.4.1.6).
 3. Close Euro Truck Simulator 2 or American Truck Simulator.
 4. Run the installer and complete the installation.
 5. Launch AtlasPlay.
